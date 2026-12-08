@@ -1,6 +1,14 @@
+
+-- THE EMINENCE
+-- Arquivo principal
+
 local Players = game:GetService("Players")
 
 local Player = Players.LocalPlayer
+if not Player then
+    error("THE EMINENCE precisa ser iniciado por um LocalScript.")
+end
+
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
 -- CONFIGURAÇÕES
@@ -12,7 +20,7 @@ local Sidebar = require(script.Parent.Interface.Sidebar)
 local CriadorBotoes = require(script.Parent.Interface.Botoes)
 local Minimizar = require(script.Parent.Interface.Minimizar)
 
--- MÓDULOS DE FARM E TELEPORTE
+-- COMPONENTES
 local SeletorMateriais = require(script.Parent.Interface.SeletorMateriais)
 local ControlesFarm = require(script.Parent.Interface.ControlesFarm)
 local SeletorIlhas = require(script.Parent.Interface.SeletorIlhas)
@@ -42,144 +50,156 @@ local Paginas = NavegacaoSistema.Paginas
 -- APRESENTAÇÃO DAS PÁGINAS
 local function CriarApresentacao(Pagina, Titulo, Descricao)
 
-local TextoTitulo = Instance.new("TextLabel")  
-TextoTitulo.Name = "TituloPagina"  
-TextoTitulo.Size = UDim2.new(1, -20, 0, 35)  
-TextoTitulo.Position = UDim2.fromOffset(10, 15)  
-TextoTitulo.BackgroundTransparency = 1  
-TextoTitulo.Text = Titulo  
-TextoTitulo.TextColor3 = Cores.Lavanda  
-TextoTitulo.TextSize = 20  
-TextoTitulo.Font = Enum.Font.GothamBold  
-TextoTitulo.TextXAlignment = Enum.TextXAlignment.Left  
-TextoTitulo.Parent = Pagina  
+    if not Pagina then
+        warn("Página não encontrada:", Titulo)
+        return
+    end
 
-local TextoDescricao = Instance.new("TextLabel")  
-TextoDescricao.Name = "DescricaoPagina"  
-TextoDescricao.Size = UDim2.new(1, -20, 0, 45)  
-TextoDescricao.Position = UDim2.fromOffset(10, 52)  
-TextoDescricao.BackgroundTransparency = 1  
-TextoDescricao.Text = Descricao  
-TextoDescricao.TextColor3 = Cores.TextoSecundario  
-TextoDescricao.TextSize = 12  
-TextoDescricao.Font = Enum.Font.Gotham  
-TextoDescricao.TextWrapped = true  
-TextoDescricao.TextXAlignment = Enum.TextXAlignment.Left  
-TextoDescricao.TextYAlignment = Enum.TextYAlignment.Top  
-TextoDescricao.Parent = Pagina
+    local TextoTitulo = Instance.new("TextLabel")
+    TextoTitulo.Name = "TituloPagina"
+    TextoTitulo.Size = UDim2.new(1, -20, 0, 35)
+    TextoTitulo.Position = UDim2.fromOffset(10, 15)
+    TextoTitulo.BackgroundTransparency = 1
+    TextoTitulo.Text = Titulo
+    TextoTitulo.TextColor3 = Cores.Lavanda
+    TextoTitulo.TextSize = 20
+    TextoTitulo.Font = Enum.Font.GothamBold
+    TextoTitulo.TextXAlignment = Enum.TextXAlignment.Left
+    TextoTitulo.Parent = Pagina
 
+    local TextoDescricao = Instance.new("TextLabel")
+    TextoDescricao.Name = "DescricaoPagina"
+    TextoDescricao.Size = UDim2.new(1, -20, 0, 45)
+    TextoDescricao.Position = UDim2.fromOffset(10, 52)
+    TextoDescricao.BackgroundTransparency = 1
+    TextoDescricao.Text = Descricao
+    TextoDescricao.TextColor3 = Cores.TextoSecundario
+    TextoDescricao.TextSize = 12
+    TextoDescricao.Font = Enum.Font.Gotham
+    TextoDescricao.TextWrapped = true
+    TextoDescricao.TextXAlignment = Enum.TextXAlignment.Left
+    TextoDescricao.TextYAlignment = Enum.TextYAlignment.Top
+    TextoDescricao.Parent = Pagina
 end
 
--- INÍCIO
+-- PÁGINAS
 CriarApresentacao(
-Paginas.Inicio,
-"Bem-vindo ao The Eminence",
-"Painel principal. Seu próximo passo começa aqui."
+    Paginas.Inicio,
+    "Bem-vindo ao The Eminence",
+    "Painel principal. Seu próximo passo começa aqui."
 )
 
--- FARM
 CriarApresentacao(
-Paginas.Farm,
-"Farm",
-"Materiais e experiência."
+    Paginas.Farm,
+    "Farm",
+    "Materiais e experiência."
 )
 
--- COMBATE
 CriarApresentacao(
-Paginas.Combate,
-"Combate",
-"Recursos relacionados ao combate."
+    Paginas.Combate,
+    "Combate",
+    "Recursos relacionados ao combate."
 )
 
--- TELEPORTE
 CriarApresentacao(
-Paginas.Teleporte,
-"Teleporte",
-"Selecione seu destino."
+    Paginas.Teleporte,
+    "Teleporte",
+    "Selecione seu destino."
 )
 
--- INVENTÁRIO
 CriarApresentacao(
-Paginas.Inventario,
-"Inventário",
-"Organização do inventário."
+    Paginas.Inventario,
+    "Inventário",
+    "Organização do inventário."
 )
 
--- MISSÕES
 CriarApresentacao(
-Paginas.Missoes,
-"Missões",
-"Acompanhe suas missões."
+    Paginas.Missoes,
+    "Missões",
+    "Acompanhe suas missões."
 )
 
 -- CONFIGURAÇÕES
 Configuracoes.Criar(Paginas.Configuracoes, Cores)
 
--- FARM: SELETOR DE MATERIAIS
+-- SELETOR DE MATERIAIS
 local SistemaMateriais = SeletorMateriais.Criar(
-Paginas.Farm,
-Cores,
-
-function(Material)  
-    print("Material selecionado:", Material)  
-end
-
+    Paginas.Farm,
+    Cores,
+    function(Material)
+        print("Material selecionado:", Material)
+    end
 )
 
--- FARM: INTERRUPTORES
+-- INTERRUPTORES VISUAIS
 local SistemaControlesFarm = ControlesFarm.Criar(
-Paginas.Farm,
-Cores
+    Paginas.Farm,
+    Cores
 )
 
--- TELEPORTE: SELETOR DE ILHAS
+-- SELETOR DE ILHAS
 local SistemaIlhas = SeletorIlhas.Criar(
-Paginas.Teleporte,
-Cores,
+    Paginas.Teleporte,
+    Cores,
 
-function(Ilha)  
-    print("Ilha selecionada:", Ilha)  
-end,  
+    function(Ilha)
+        print("Ilha selecionada:", Ilha)
+    end,
 
-function(Ativo)  
-    print("Estado do teleporte:", Ativo)  
-end
-
+    function(Ativo)
+        print("Interruptor de teleporte:", Ativo)
+    end
 )
+
+-- NAVEGAÇÃO
+local EmTransicao = false
+
+local function TrocarCategoria(Nome)
+
+    local PaginaNova = Paginas[Nome]
+
+    if not PaginaNova then
+        warn("Página não encontrada:", Nome)
+        return
+    end
+
+    if Nome == NavegacaoSistema.PaginaAtual or EmTransicao then
+        return
+    end
+
+    local PaginaAntiga = Paginas[NavegacaoSistema.PaginaAtual]
+
+    EmTransicao = true
+
+    if PaginaAntiga then
+        Transicoes.Executar(PaginaAntiga, PaginaNova)
+    else
+        PaginaNova.Visible = true
+    end
+
+    NavegacaoSistema.PaginaAtual = Nome
+
+    EmTransicao = false
+end
 
 -- BOTÕES DA SIDEBAR
 local SistemaBotoes = CriadorBotoes.Criar(
-Menu.Lista,
-Cores,
-NavegacaoSistema.Categorias,
-
-function(Nome)  
-
-    local PaginaAntiga =  
-        Paginas[NavegacaoSistema.PaginaAtual]  
-
-    local PaginaNova = Paginas[Nome]  
-
-    if not PaginaNova then  
-        return  
-    end  
-
-    if Nome == NavegacaoSistema.PaginaAtual then  
-        return  
-    end  
-
-    Transicoes.Executar(PaginaAntiga, PaginaNova)  
-
-    NavegacaoSistema.PaginaAtual = Nome  
-
-end
-
+    Menu.Lista,
+    Cores,
+    NavegacaoSistema.Categorias,
+    TrocarCategoria
 )
 
+-- PÁGINA INICIAL
+NavegacaoSistema.TrocarPagina("Inicio")
 SistemaBotoes.Selecionar("Inicio")
 
 -- MINIMIZAR
-Minimizar.Criar(ScreenGui, Janela, Cores)
+local SistemaMinimizar = Minimizar.Criar(
+    ScreenGui,
+    Janela,
+    Cores
+)
 
 -- ANIMAÇÃO INICIAL
 Entrada.Executar(Janela)
