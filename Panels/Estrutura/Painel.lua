@@ -25,6 +25,49 @@ function Painel.Criar(PlayerGui, Cores)
     Borda.Color = Cores.RoxoNeon
     Borda.Thickness = 1.5
 
+    -- Dois pontos de luz percorrem o contorno do painel.
+    local function CriarLuzBorda(Atraso)
+        local Luz = Instance.new("Frame")
+        Luz.Name = "LuzNeonMovel"
+        Luz.Size = UDim2.fromOffset(8, 8)
+        Luz.AnchorPoint = Vector2.new(0.5, 0.5)
+        Luz.Position = UDim2.fromOffset(8, 8)
+        Luz.BackgroundColor3 = Cores.Lavanda
+        Luz.BorderSizePixel = 0
+        Luz.ZIndex = 20
+        Luz.Parent = Janela
+        Instance.new("UICorner", Luz).CornerRadius = UDim.new(1, 0)
+        local Brilho = Instance.new("UIStroke", Luz)
+        Brilho.Color = Cores.RoxoNeon
+        Brilho.Thickness = 2
+
+        task.spawn(function()
+            task.wait(Atraso)
+            while Luz.Parent do
+                local Largura, Altura = Janela.AbsoluteSize.X, Janela.AbsoluteSize.Y
+                local Pontos = {
+                    UDim2.fromOffset(Largura - 8, 8),
+                    UDim2.fromOffset(Largura - 8, Altura - 8),
+                    UDim2.fromOffset(8, Altura - 8),
+                    UDim2.fromOffset(8, 8)
+                }
+                for _, Destino in ipairs(Pontos) do
+                    if not Luz.Parent then break end
+                    local Movimento = TweenService:Create(
+                        Luz,
+                        TweenInfo.new(1.35, Enum.EasingStyle.Linear),
+                        {Position = Destino}
+                    )
+                    Movimento:Play()
+                    Movimento.Completed:Wait()
+                end
+            end
+        end)
+    end
+
+    CriarLuzBorda(0)
+    CriarLuzBorda(1.35)
+
     -- Layout proporcional: sidebar, cabeçalho e conteúdo acompanham a janela.
     local function AtualizarTamanho()
         local Camera = workspace.CurrentCamera
