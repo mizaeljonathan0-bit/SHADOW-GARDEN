@@ -1,5 +1,5 @@
-
 local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
 
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
@@ -17,6 +17,10 @@ local Minimizar = require(script.Parent.Interface.Minimizar)
 local SeletorMateriais = require(script.Parent.Interface.SeletorMateriais)
 local ControlesFarm = require(script.Parent.Interface.ControlesFarm)
 local SeletorIlhas = require(script.Parent.Interface.SeletorIlhas)
+
+-- ⭐ NOVOS MÓDULOS DE AUTO MATERIAL
+local Farmador     = require(script.Parent.Interface.Farmador)
+local AutoMaterial = require(script.Parent.Interface.AutoMaterial)
 
 -- SISTEMAS
 local Navegacao = require(script.Parent.Sistemas.Navegacao)
@@ -146,6 +150,27 @@ local SistemaIlhas = SeletorIlhas.Criar(
     end
 )
 
+-- ⭐ AUTO MATERIAL + FARMADOR
+AutoMaterial.Iniciar(SistemaMateriais, function(NomeMaterial)
+    Farmador.Farmar(NomeMaterial)
+end)
+
+AutoMaterial.Configurar({ IntervaloAcao = 1.5 })
+
+-- TECLAS DE CONTROLE
+UIS.InputBegan:Connect(function(Inp, Proc)
+    if Proc then return end
+
+    if Inp.KeyCode == Enum.KeyCode.M then
+        AutoMaterial.Alternar()
+    end
+
+    if Inp.KeyCode == Enum.KeyCode.P then
+        AutoMaterial.Desativar()
+        Farmador.Parar()
+    end
+end)
+
 -- BOTÕES DA SIDEBAR
 local SistemaBotoes = CriadorBotoes.Criar(
     Menu.Lista,
@@ -183,3 +208,4 @@ Minimizar.Criar(ScreenGui, Janela, Cores)
 Entrada.Executar(Janela)
 
 print("THE EMINENCE carregado com sucesso!")
+print("[Auto] M = ligar/desligar | P = parar tudo")
