@@ -83,7 +83,8 @@ local function CriarApresentacao(Pagina, Titulo, Descricao)
 end
 
 CriarApresentacao(Paginas.Inicio, "Bem-vindo ao Shadow Garden", "Painel principal.")
-CriarApresentacao(Paginas.Farm, "Farm", "Materiais e experiência.")
+CriarApresentacao(Paginas.AutoFarm, "Auto Farm", "Espaço reservado para seu script de farm automático.")
+CriarApresentacao(Paginas.Farm, "Farm de Material", "Selecione um material e inicie a coleta.")
 CriarApresentacao(Paginas.Combate, "Combate", "Recursos de combate.")
 CriarApresentacao(Paginas.Teleporte, "Teleporte", "Selecione seu destino.")
 CriarApresentacao(Paginas.Inventario, "Inventário", "Organização do inventário.")
@@ -149,8 +150,8 @@ end
 
 -- Botão de Ligar Auto
 local BotaoAuto = Instance.new("TextButton")
-BotaoAuto.Size = UDim2.new(0.68, 0, 0, 40)
-BotaoAuto.Position = UDim2.new(0, 10, 0, 240) -- Fica abaixo do seletor
+BotaoAuto.Size = UDim2.new(0.30, -8, 0, 42)
+BotaoAuto.Position = UDim2.new(0.67, 0, 0, 145) -- Ao lado do seletor de materiais
 BotaoAuto.TextScaled = true
 local LimiteBotaoAuto = Instance.new("UITextSizeConstraint")
 LimiteBotaoAuto.MinTextSize = 10
@@ -160,14 +161,14 @@ BotaoAuto.BackgroundColor3 = Cores.RoxoNeon
 BotaoAuto.TextColor3 = Color3.new(1, 1, 1)
 BotaoAuto.TextSize = 14
 BotaoAuto.Font = Enum.Font.GothamBold
-BotaoAuto.Text = "LIGAR AUTO FARM"
+BotaoAuto.Text = "INICIAR MATERIAL"
 BotaoAuto.Parent = Paginas.Farm
 Instance.new("UICorner", BotaoAuto).CornerRadius = UDim.new(0, 6)
 
 -- Botão X de Emergência
 local BotaoX = Instance.new("TextButton")
-BotaoX.Size = UDim2.new(0.16, 0, 0, 40)
-BotaoX.Position = UDim2.new(0.72, 0, 0, 240)
+BotaoX.Size = UDim2.new(0.30, -8, 0, 32)
+BotaoX.Position = UDim2.new(0.67, 0, 0, 195)
 BotaoX.TextScaled = true
 local LimiteBotaoX = Instance.new("UITextSizeConstraint")
 LimiteBotaoX.MinTextSize = 11
@@ -185,11 +186,11 @@ Instance.new("UICorner", BotaoX).CornerRadius = UDim.new(0, 6)
 BotaoAuto.Activated:Connect(function()
     AutoMaterial.Alternar()
     if AutoMaterial.EstaAtivo() then
-        BotaoAuto.Text = "DESLIGAR AUTO"
+        BotaoAuto.Text = "PARAR MATERIAL"
         BotaoAuto.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
         SistemaNotificacoes.Enviar("Auto Farm Ligado", "Sucesso")
     else
-        BotaoAuto.Text = "LIGAR AUTO FARM"
+        BotaoAuto.Text = "INICIAR MATERIAL"
         BotaoAuto.BackgroundColor3 = Cores.RoxoNeon
         if Farmador.Parar then Farmador.Parar() end
         SistemaNotificacoes.Enviar("Auto Farm Desligado", "Info")
@@ -198,8 +199,28 @@ end)
 
 BotaoX.Activated:Connect(function()
     PararTudo()
-    BotaoAuto.Text = "LIGAR AUTO FARM"
+    BotaoAuto.Text = "INICIAR MATERIAL"
     BotaoAuto.BackgroundColor3 = Cores.RoxoNeon
+end)
+
+-- AUTO FARM GERAL: botão e página preparados para receber seu script.
+local BotaoAutoFarm = Instance.new("TextButton")
+BotaoAutoFarm.Name = "BotaoAutoFarmReservado"
+BotaoAutoFarm.Size = UDim2.new(0.72, 0, 0, 42)
+BotaoAutoFarm.Position = UDim2.new(0.14, 0, 0, 112)
+BotaoAutoFarm.BackgroundColor3 = Cores.RoxoNeon
+BotaoAutoFarm.TextColor3 = Color3.new(1, 1, 1)
+BotaoAutoFarm.Text = "AUTO FARM — ADICIONAR SCRIPT"
+BotaoAutoFarm.TextScaled = true
+BotaoAutoFarm.Font = Enum.Font.GothamBold
+BotaoAutoFarm.Parent = Paginas.AutoFarm
+Instance.new("UICorner", BotaoAutoFarm).CornerRadius = UDim.new(0, 7)
+local LimiteAutoFarm = Instance.new("UITextSizeConstraint")
+LimiteAutoFarm.MinTextSize = 9
+LimiteAutoFarm.MaxTextSize = 13
+LimiteAutoFarm.Parent = BotaoAutoFarm
+BotaoAutoFarm.Activated:Connect(function()
+    SistemaNotificacoes.Enviar("Auto Farm ainda sem script. Adicione seu código em Scripts/Personalizados/AutoFarm.lua", "Info")
 end)
 
 -- MINIMIZAR E ANIMAÇÃO
