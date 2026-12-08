@@ -47,6 +47,15 @@ local Menu = Sidebar.Criar(Janela, Cores)
 local NavegacaoSistema = Navegacao.Criar(Conteudo, Cores)
 local Paginas = NavegacaoSistema.Paginas
 
+-- COMPONENTES
+local SeletorMateriais = require(script.Parent.Interface.SeletorMateriais)
+local ControlesFarm = require(script.Parent.Interface.ControlesFarm)
+local SeletorIlhas = require(script.Parent.Interface.SeletorIlhas)
+
+-- ⭐ ADICIONA AQUI
+local Farmador     = require(script.Parent.Interface.Farmador)
+local AutoMaterial = require(script.Parent.Interface.AutoMaterial)
+
 -- APRESENTAÇÃO DAS PÁGINAS
 local function CriarApresentacao(Pagina, Titulo, Descricao)
 
@@ -200,6 +209,24 @@ local SistemaMinimizar = Minimizar.Criar(
     Janela,
     Cores
 )
+-- ⭐ AUTO MATERIAL
+AutoMaterial.Iniciar(SistemaMateriais, function(NomeMaterial)
+    Farmador.Farmar(NomeMaterial)
+end)
+
+AutoMaterial.Configurar({ IntervaloAcao = 1.5 })
+
+local UIS = game:GetService("UserInputService")
+UIS.InputBegan:Connect(function(Inp, Proc)
+    if Proc then return end
+    if Inp.KeyCode == Enum.KeyCode.M then
+        AutoMaterial.Alternar()
+    end
+    if Inp.KeyCode == Enum.KeyCode.P then
+        AutoMaterial.Desativar()
+        Farmador.Parar()
+    end
+end)
 
 -- ANIMAÇÃO INICIAL
 Entrada.Executar(Janela)
