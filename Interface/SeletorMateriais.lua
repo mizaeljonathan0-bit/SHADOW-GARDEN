@@ -2,18 +2,48 @@
 local SeletorMateriais = {}
 
 SeletorMateriais.Materiais = {
-    "Scrap Metal",
-    "Leather",
-    "Vampire Fang",
-    "Mystic Droplet",
-    "Magma Ore",
-    "Angel Wings",
-    "Radioactive Material",
-    "Meteorite",
-    "Mini Tusk",
-    "Conjured Cocoa",
-    "Dragon Scale",
-    "Fish Tail"
+    -- COMUNS
+    "Blasting Charge",
+    "Braided Rope",
+    "Dyed Silk",
+    "Iron Rivets",
+    "Silver Thread",
+    "Wolfbane Tincture",
+    "Wood",
+
+    -- INCOMUNS
+    "Coral Bead",
+    "Frostforged Iron",
+    "Gold Leaf",
+    "Haunted Alloy",
+    "Salted Sharkskin",
+    "Sun-Etched Tablet",
+    "Tempered Glass",
+
+    -- RAROS
+    "Arena Token Shard",
+    "Bone Glue",
+    "Bronze Fittings",
+    "Champion Leather",
+    "Cloud Weave",
+    "Forge Ember",
+    "Sky Alloy",
+    "Steel Plate",
+
+    -- ÉPICOS
+    "Blessed Water",
+    "Brimstone Compound",
+    "Charged Alloy",
+    "Gladiator Steel",
+    "Gladiator's Mastery Scroll",
+    "Marble Mosaic",
+    "Naval Shot",
+    "Obsidian Plate",
+    "Officer's Braid",
+    "Storm Silk",
+
+    -- LENDÁRIO
+    "Colossus Core"
 }
 
 function SeletorMateriais.Criar(Pagina, Cores, Callback)
