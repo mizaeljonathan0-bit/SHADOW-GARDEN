@@ -34,7 +34,7 @@ function SeletorIlhas.Criar(Pagina, Cores, CallbackSelecao, CallbackInterruptor)
 
     local Painel = Instance.new("Frame")
     Painel.Name = "PainelTeleporte"
-    Painel.Size = UDim2.fromOffset(260, 150)
+    Painel.Size = UDim2.new(1, -20, 0, 150)
     Painel.Position = UDim2.fromOffset(10, 110)
     Painel.BackgroundColor3 = Cores.FundoSecundario
     Painel.BorderSizePixel = 0
@@ -68,7 +68,11 @@ function SeletorIlhas.Criar(Pagina, Cores, CallbackSelecao, CallbackInterruptor)
     BotaoIlha.BorderSizePixel = 0
     BotaoIlha.Text = "Escolher ilha     ▼"
     BotaoIlha.TextColor3 = Cores.TextoPrincipal
-    BotaoIlha.TextSize = 12
+    BotaoIlha.TextScaled = true
+    local LimiteTextoIlha = Instance.new("UITextSizeConstraint")
+    LimiteTextoIlha.MinTextSize = 9
+    LimiteTextoIlha.MaxTextSize = 12
+    LimiteTextoIlha.Parent = BotaoIlha
     BotaoIlha.Font = Enum.Font.GothamMedium
     BotaoIlha.Parent = Painel
 
@@ -165,7 +169,7 @@ function SeletorIlhas.Criar(Pagina, Cores, CallbackSelecao, CallbackInterruptor)
 
             ListaAberta = false
             Lista.Visible = false
-            Painel.Size = UDim2.fromOffset(260, 150)
+            Painel.Size = UDim2.new(1, -20, 0, 150)
 
             if CallbackSelecao then
                 CallbackSelecao(Nome)
@@ -186,10 +190,10 @@ function SeletorIlhas.Criar(Pagina, Cores, CallbackSelecao, CallbackInterruptor)
         Lista.Visible = ListaAberta
 
         if ListaAberta then
-            Painel.Size = UDim2.fromOffset(260, 260)
+            Painel.Size = UDim2.new(1, -20, 0, 260)
             BotaoIlha.Text = "Escolher ilha     ▲"
         else
-            Painel.Size = UDim2.fromOffset(260, 150)
+            Painel.Size = UDim2.new(1, -20, 0, 150)
             BotaoIlha.Text =
                 (Sistema.IlhaSelecionada or "Escolher ilha") .. "     ▼"
         end

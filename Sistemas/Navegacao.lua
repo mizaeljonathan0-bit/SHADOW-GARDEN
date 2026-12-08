@@ -13,6 +13,7 @@ function Navegacao.Criar(Conteudo, Cores)
 
     Sistema.Categorias = {
         "Inicio",
+        "Farm",
         "Combate",
         "Inventario",
         "Missoes",
