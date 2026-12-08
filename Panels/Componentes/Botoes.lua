@@ -5,6 +5,15 @@ function Botoes.Criar(Lista, Cores, Categorias, Callback)
     local CorNormal = Color3.fromRGB(23, 18, 31)
     local CorSelecionada = Color3.fromRGB(91, 33, 182)
 
+    -- Organiza os botões em coluna para que não fiquem sobrepostos.
+    local Layout = Instance.new("UIListLayout")
+    Layout.Name = "LayoutCategorias"
+    Layout.FillDirection = Enum.FillDirection.Vertical
+    Layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    Layout.SortOrder = Enum.SortOrder.LayoutOrder
+    Layout.Padding = UDim.new(0, 6)
+    Layout.Parent = Lista
+
     for Ordem, Nome in ipairs(Categorias) do
         local Botao = Instance.new("TextButton")
         Botao.Name = Nome .. "Button"
