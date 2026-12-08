@@ -308,6 +308,103 @@ return (function(oldRequire, ...)
     end,
   }
 
+  _modules['Interface/Botoes.lua'] = {
+    cached = false,
+    value = nil,
+    load = function()
+      return (function(...)
+
+        local Botoes = {}
+
+        function Botoes.Criar(Lista, Cores, Categorias, Callback)
+
+            local Sistema = {}
+
+            Sistema.Botoes = {}
+            Sistema.Selecionado = nil
+
+            local CorNormal = Color3.fromRGB(23, 18, 31)
+            local CorSelecionada = Color3.fromRGB(91, 33, 182)
+
+            -- CRIAR BOTÕES
+
+            for Ordem, Nome in ipairs(Categorias) do
+
+                local Botao = Instance.new("TextButton")
+                Botao.Name = Nome .. "Button"
+                Botao.Size = UDim2.new(1, 0, 0, 36)
+                Botao.BackgroundColor3 = CorNormal
+                Botao.BorderSizePixel = 0
+                Botao.Text = Nome
+                Botao.TextColor3 = Cores.Lavanda
+                Botao.TextSize = 12
+                Botao.Font = Enum.Font.GothamMedium
+                Botao.LayoutOrder = Ordem
+                Botao.AutoButtonColor = false
+                Botao.Parent = Lista
+
+                -- CANTOS
+
+                local Cantos = Instance.new("UICorner")
+                Cantos.CornerRadius = UDim.new(0, 6)
+                Cantos.Parent = Botao
+
+                -- EFEITO DE HOVER
+
+                Botao.MouseEnter:Connect(function()
+                    if Sistema.Selecionado ~= Nome then
+                        Botao.BackgroundColor3 = Color3.fromRGB(40, 28, 55)
+                    end
+                end)
+
+                Botao.MouseLeave:Connect(function()
+                    if Sistema.Selecionado ~= Nome then
+                        Botao.BackgroundColor3 = CorNormal
+                    end
+                end)
+
+                -- CLIQUE
+
+                Botao.Activated:Connect(function()
+                    Sistema.Selecionar(Nome)
+
+                    if Callback then
+                        Callback(Nome)
+                    end
+                end)
+
+                Sistema.Botoes[Nome] = Botao
+            end
+
+            -- SELECIONAR CATEGORIA
+
+            function Sistema.Selecionar(Nome)
+
+                if not Sistema.Botoes[Nome] then
+                    return
+                end
+
+                Sistema.Selecionado = Nome
+
+                for NomeBotao, Botao in pairs(Sistema.Botoes) do
+
+                    if NomeBotao == Nome then
+                        Botao.BackgroundColor3 = CorSelecionada
+                    else
+                        Botao.BackgroundColor3 = CorNormal
+                    end
+                end
+            end
+
+            return Sistema
+        end
+
+        return Botoes
+
+      end)(unpack(_vararg))
+    end,
+  }
+
   _modules['Interface/Dropdown.lua'] = {
     cached = false,
     value = nil,
@@ -690,40 +787,76 @@ return (function(oldRequire, ...)
             ScreenGui.Parent = PlayerGui
         
             -- JANELA PRINCIPAL
+        
             local Janela = Instance.new("Frame")
             Janela.Name = "JanelaPrincipal"
             Janela.AnchorPoint = Vector2.new(0.5, 0.5)
-            Janela.BackgroundColor3 = Color3.fromRGB(9, 9, 11)
+            Janela.BackgroundColor3 = Color3.fromRGB(9, 9, 13)
             Janela.BorderSizePixel = 0
             Janela.ClipsDescendants = true
             Janela.Parent = ScreenGui
         
-            -- CANTOS
             local Cantos = Instance.new("UICorner")
-            Cantos.CornerRadius = UDim.new(0, 12)
+            Cantos.CornerRadius = UDim.new(0, 10)
             Cantos.Parent = Janela
         
-            -- BORDA NEON
             local Borda = Instance.new("UIStroke")
+            Borda.Name = "BordaNeon"
             Borda.Color = Cores.RoxoNeon
             Borda.Thickness = 1.5
-            Borda.Transparency = 0.12
             Borda.Parent = Janela
         
+            -- TAMANHO RESPONSIVO
+        
+            local Camera = workspace.CurrentCamera
+        
+            local function AtualizarTamanho()
+        
+                if not Camera then return end
+        
+                local Tela = Camera.ViewportSize
+        
+                local Largura
+                local Altura
+        
+                if Tela.X < 800 then
+                    Largura = Tela.X * 0.94
+                    Altura = Tela.Y * 0.78
+                else
+                    Largura = math.min(Tela.X * 0.519, 900)
+                    Altura = math.min(Tela.Y * 0.621, 600)
+                end
+        
+                Janela.Size = UDim2.fromOffset(
+                    math.floor(Largura),
+                    math.floor(Altura)
+                )
+        
+                Janela.Position = UDim2.fromScale(0.5, 0.5)
+            end
+        
+            AtualizarTamanho()
+        
+            if Camera then
+                Camera:GetPropertyChangedSignal("ViewportSize"):Connect(
+                    AtualizarTamanho
+                )
+            end
+        
             -- CABEÇALHO
+        
             local Cabecalho = Instance.new("Frame")
             Cabecalho.Name = "Cabecalho"
-            Cabecalho.Size = UDim2.new(1, -190, 0, 65)
-            Cabecalho.Position = UDim2.new(0, 190, 0, 0)
-            Cabecalho.BackgroundColor3 = Color3.fromRGB(9, 9, 11)
+            Cabecalho.Size = UDim2.new(1, -155, 0, 50)
+            Cabecalho.Position = UDim2.new(0, 155, 0, 0)
+            Cabecalho.BackgroundTransparency = 1
             Cabecalho.BorderSizePixel = 0
             Cabecalho.Parent = Janela
         
-            -- TÍTULO
             local Titulo = Instance.new("TextLabel")
             Titulo.Name = "Titulo"
-            Titulo.Size = UDim2.new(1, -80, 1, 0)
-            Titulo.Position = UDim2.new(0, 15, 0, 0)
+            Titulo.Size = UDim2.new(1, -20, 1, 0)
+            Titulo.Position = UDim2.new(0, 10, 0, 0)
             Titulo.BackgroundTransparency = 1
             Titulo.Text = "THE EMINENCE"
             Titulo.TextColor3 = Cores.Lavanda
@@ -732,60 +865,30 @@ return (function(oldRequire, ...)
             Titulo.TextXAlignment = Enum.TextXAlignment.Center
             Titulo.Parent = Cabecalho
         
-            -- LINHA DIVISÓRIA
+            -- LINHA DO CABEÇALHO
+        
             local Linha = Instance.new("Frame")
-            Linha.Name = "LinhaTitulo"
-            Linha.Size = UDim2.new(1, -15, 0, 1)
-            Linha.Position = UDim2.new(0, 10, 1, -1)
+            Linha.Name = "LinhaCabecalho"
+            Linha.Size = UDim2.new(1, -10, 0, 1)
+            Linha.Position = UDim2.new(0, 5, 1, -1)
             Linha.BackgroundColor3 = Cores.RoxoEscuro
-            Linha.BackgroundTransparency = 0.2
+            Linha.BackgroundTransparency = 0.25
             Linha.BorderSizePixel = 0
             Linha.Parent = Cabecalho
         
-            -- ÁREA DE CONTEÚDO
+            -- AREA DE CONTEUDO
+        
             local Conteudo = Instance.new("Frame")
             Conteudo.Name = "Conteudo"
-            Conteudo.Size = UDim2.new(1, -200, 1, -75)
-            Conteudo.Position = UDim2.new(0, 190, 0, 70)
-            Conteudo.BackgroundColor3 = Color3.fromRGB(9, 9, 11)
-            Conteudo.BackgroundTransparency = 0
+            Conteudo.Size = UDim2.new(1, -175, 1, -55)
+            Conteudo.Position = UDim2.new(0, 165, 0, 50)
+            Conteudo.BackgroundTransparency = 1
             Conteudo.BorderSizePixel = 0
             Conteudo.ClipsDescendants = true
             Conteudo.Parent = Janela
         
-            -- ADAPTAÇÃO AUTOMÁTICA
-            local Camera = workspace.CurrentCamera
+            -- REFERENCIAS
         
-            local function AtualizarTamanho()
-        
-                if not Camera then
-                    return
-                end
-        
-                local Tela = Camera.ViewportSize
-        
-                local Largura = math.floor(
-                    math.min(Tela.X * 0.94, 900)
-                )
-        
-                local Altura = math.floor(
-                    math.min(Tela.Y * 0.78, 600)
-                )
-        
-                Largura = math.max(300, Largura)
-                Altura = math.max(260, Altura)
-        
-                Janela.Size = UDim2.fromOffset(Largura, Altura)
-                Janela.Position = UDim2.fromScale(0.5, 0.5)
-            end
-        
-            AtualizarTamanho()
-        
-            Camera:GetPropertyChangedSignal("ViewportSize"):Connect(
-                AtualizarTamanho
-            )
-        
-            -- REFERÊNCIAS DOS ELEMENTOS
             Painel.ScreenGui = ScreenGui
             Painel.Janela = Janela
             Painel.Cabecalho = Cabecalho
@@ -812,73 +915,77 @@ return (function(oldRequire, ...)
         function Sidebar.Criar(Painel, Cores)
         
             -- BARRA LATERAL
+        
             local Barra = Instance.new("Frame")
             Barra.Name = "Sidebar"
-            Barra.Size = UDim2.new(0, 175, 1, -10)
-            Barra.Position = UDim2.new(0, 5, 0, 5)
-            Barra.BackgroundColor3 = Color3.fromRGB(13, 11, 18)
+            Barra.Size = UDim2.new(0, 155, 1, 0)
+            Barra.Position = UDim2.new(0, 0, 0, 0)
+            Barra.BackgroundColor3 = Color3.fromRGB(17, 16, 22)
             Barra.BorderSizePixel = 0
+            Barra.ClipsDescendants = true
             Barra.Parent = Painel
         
             local Cantos = Instance.new("UICorner")
-            Cantos.CornerRadius = UDim.new(0, 9)
+            Cantos.CornerRadius = UDim.new(0, 10)
             Cantos.Parent = Barra
         
-            -- IMAGEM DO TOPO
+            -- IMAGEM
+        
             local Imagem = Instance.new("ImageLabel")
             Imagem.Name = "ImagemLogo"
-            Imagem.Size = UDim2.fromOffset(88, 88)
-            Imagem.Position = UDim2.new(0.5, -44, 0, 20)
-            Imagem.BackgroundColor3 = Cores.FundoPainel
-            Imagem.BackgroundTransparency = 0
+            Imagem.Size = UDim2.fromOffset(75, 75)
+            Imagem.Position = UDim2.new(0.5, -37.5, 0, 15)
+            Imagem.BackgroundTransparency = 1
             Imagem.Image = "rbxassetid://16372539870"
-            Imagem.ScaleType = Enum.ScaleType.Crop
+            Imagem.ScaleType = Enum.ScaleType.Fit
             Imagem.Parent = Barra
         
-            local ImagemCantos = Instance.new("UICorner")
-            ImagemCantos.CornerRadius = UDim.new(0, 9)
-            ImagemCantos.Parent = Imagem
+            -- NOME
         
-            -- NOME ABAIXO DA IMAGEM
             local Nome = Instance.new("TextLabel")
             Nome.Name = "NomeLogo"
-            Nome.Size = UDim2.new(1, -12, 0, 28)
-            Nome.Position = UDim2.new(0, 6, 0, 115)
+            Nome.Size = UDim2.new(1, -10, 0, 30)
+            Nome.Position = UDim2.new(0, 5, 0, 95)
             Nome.BackgroundTransparency = 1
-            Nome.Text = "THE EMINENCE"
+            Nome.Text = "SHADOW GARDEN"
             Nome.TextColor3 = Cores.Lavanda
-            Nome.TextSize = 12
+            Nome.TextSize = 13
             Nome.Font = Enum.Font.GothamBold
             Nome.TextXAlignment = Enum.TextXAlignment.Center
             Nome.Parent = Barra
         
-            -- LINHA DIVISÓRIA
+            -- LINHA DIVISORIA
+        
             local Separador = Instance.new("Frame")
             Separador.Name = "Separador"
-            Separador.Size = UDim2.new(1, -24, 0, 1)
-            Separador.Position = UDim2.new(0, 12, 0, 153)
+            Separador.Size = UDim2.new(0.8, 0, 0, 1)
+            Separador.Position = UDim2.new(0.1, 0, 0, 135)
             Separador.BackgroundColor3 = Cores.RoxoEscuro
-            Separador.BackgroundTransparency = 0.1
             Separador.BorderSizePixel = 0
             Separador.Parent = Barra
         
-            -- LISTA DE CATEGORIAS
+            -- AREA DAS CATEGORIAS
+        
             local Lista = Instance.new("ScrollingFrame")
             Lista.Name = "ListaCategorias"
-            Lista.Size = UDim2.new(1, -16, 1, -170)
-            Lista.Position = UDim2.new(0, 8, 0, 165)
+            Lista.Size = UDim2.new(1, -12, 1, -145)
+            Lista.Position = UDim2.new(0, 6, 0, 140)
             Lista.BackgroundTransparency = 1
             Lista.BorderSizePixel = 0
-            Lista.ScrollBarThickness = 2
+            Lista.ScrollingDirection = Enum.ScrollingDirection.Y
+            Lista.ScrollBarThickness = 3
             Lista.ScrollBarImageColor3 = Cores.RoxoNeon
-            Lista.CanvasSize = UDim2.new(0, 0, 0, 0)
             Lista.AutomaticCanvasSize = Enum.AutomaticSize.Y
+            Lista.CanvasSize = UDim2.new(0, 0, 0, 0)
             Lista.Parent = Barra
         
             local Layout = Instance.new("UIListLayout")
-            Layout.Padding = UDim.new(0, 8)
+            Layout.Name = "OrganizadorCategorias"
+            Layout.Padding = UDim.new(0, 6)
             Layout.SortOrder = Enum.SortOrder.LayoutOrder
             Layout.Parent = Lista
+        
+            -- REFERENCIAS
         
             Sidebar.Barra = Barra
             Sidebar.Imagem = Imagem
@@ -900,9 +1007,6 @@ return (function(oldRequire, ...)
     load = function()
       return (function(...)
         
-        -- THE EMINENCE
-        -- Sistema principal
-        
         local Players = game:GetService("Players")
         
         local Player = Players.LocalPlayer
@@ -914,7 +1018,7 @@ return (function(oldRequire, ...)
         -- INTERFACE
         local Painel = require("Interface/Painel")
         local Sidebar = require("Interface/Sidebar")
-        local Dropdown = require("Interface/Dropdown")
+        local CriadorBotoes = require("Interface/Botoes")
         local Minimizar = require("Interface/Minimizar")
         
         -- SISTEMAS
@@ -923,8 +1027,6 @@ return (function(oldRequire, ...)
         
         -- ANIMAÇÕES
         local Entrada = require("Animacoes/Entrada")
-        local Saida = require("Animacoes/Saida")
-        local Botoes = require("Animacoes/Botoes")
         local Transicoes = require("Animacoes/Transicoes")
         
         -- CRIAR PAINEL
@@ -940,71 +1042,116 @@ return (function(oldRequire, ...)
         -- CRIAR NAVEGAÇÃO
         local NavegacaoSistema = Navegacao.Criar(Conteudo, Cores)
         
-        local PaginaFarm = NavegacaoSistema.Paginas.Farm
-        local PaginaConfiguracoes = NavegacaoSistema.Paginas.Configuracoes
+        -- PÁGINAS
+        local Paginas = NavegacaoSistema.Paginas
         
-        -- CONFIGURAÇÕES
-        Configuracoes.Criar(PaginaConfiguracoes, Cores)
+        -- PÁGINAS DE DEMONSTRAÇÃO
+        local function CriarApresentacao(Pagina, Titulo, Descricao)
         
-        -- BOTÕES DE NAVEGAÇÃO
-        local function CriarBotao(Nome, Ordem)
+            local TextoTitulo = Instance.new("TextLabel")
+            TextoTitulo.Name = "TituloPagina"
+            TextoTitulo.Size = UDim2.new(1, -20, 0, 35)
+            TextoTitulo.Position = UDim2.new(0, 10, 0, 15)
+            TextoTitulo.BackgroundTransparency = 1
+            TextoTitulo.Text = Titulo
+            TextoTitulo.TextColor3 = Cores.Lavanda
+            TextoTitulo.TextSize = 20
+            TextoTitulo.Font = Enum.Font.GothamBold
+            TextoTitulo.TextXAlignment = Enum.TextXAlignment.Left
+            TextoTitulo.Parent = Pagina
         
-            local Botao = Instance.new("TextButton")
+            local TextoDescricao = Instance.new("TextLabel")
+            TextoDescricao.Name = "DescricaoPagina"
+            TextoDescricao.Size = UDim2.new(1, -20, 0, 45)
+            TextoDescricao.Position = UDim2.new(0, 10, 0, 52)
+            TextoDescricao.BackgroundTransparency = 1
+            TextoDescricao.Text = Descricao
+            TextoDescricao.TextColor3 = Cores.TextoSecundario
+            TextoDescricao.TextSize = 12
+            TextoDescricao.Font = Enum.Font.Gotham
+            TextoDescricao.TextWrapped = true
+            TextoDescricao.TextXAlignment = Enum.TextXAlignment.Left
+            TextoDescricao.TextYAlignment = Enum.TextYAlignment.Top
+            TextoDescricao.Parent = Pagina
         
-            Botao.Name = "Botao_" .. Nome
-            Botao.Size = UDim2.new(1, 0, 0, 38)
-            Botao.BackgroundColor3 = Cores.FundoPainel
-            Botao.BorderSizePixel = 0
-            Botao.Text = Nome
-            Botao.TextColor3 = Cores.TextoPrincipal
-            Botao.TextSize = 13
-            Botao.Font = Enum.Font.GothamSemibold
-            Botao.LayoutOrder = Ordem
-            Botao.Parent = Menu.Lista
-        
-            local Cantos = Instance.new("UICorner")
-            Cantos.CornerRadius = UDim.new(0, 7)
-            Cantos.Parent = Botao
-        
-            Botoes.Aplicar(Botao, Cores)
-        
-            Botao.MouseButton1Click:Connect(function()
-        
-                local PaginaAntiga = NavegacaoSistema.PaginaAtual
-                    and NavegacaoSistema.Paginas[NavegacaoSistema.PaginaAtual]
-        
-                local PaginaNova = NavegacaoSistema.Paginas[Nome]
-        
-                if PaginaNova then
-                    Transicoes.Executar(PaginaAntiga, PaginaNova)
-                    NavegacaoSistema.PaginaAtual = Nome
-                end
-            end)
-        
-            return Botao
         end
         
-        CriarBotao("Farm", 1)
-        CriarBotao("Configuracoes", 2)
+        CriarApresentacao(
+            Paginas.Inicio,
+            "Bem-vindo ao The Eminence",
+            "Painel principal. Seu próximo passo começa aqui."
+        )
         
-        -- DROPDOWN DE EXEMPLO
-        Dropdown.Criar(
-            PaginaFarm,
+        CriarApresentacao(
+            Paginas.Farm,
+            "Farm",
+            "Em breve: ferramentas e funções de farm."
+        )
+        
+        CriarApresentacao(
+            Paginas.Combate,
+            "Combate",
+            "Em breve: recursos relacionados ao combate."
+        )
+        
+        CriarApresentacao(
+            Paginas.Teleporte,
+            "Teleporte",
+            "Em breve: opções de localização e teleporte."
+        )
+        
+        CriarApresentacao(
+            Paginas.Inventario,
+            "Inventário",
+            "Em breve: recursos para organizar seu inventário."
+        )
+        
+        CriarApresentacao(
+            Paginas.Missoes,
+            "Missões",
+            "Em breve: ferramentas para acompanhar missões."
+        )
+        
+        -- CONFIGURAÇÕES
+        Configuracoes.Criar(Paginas.Configuracoes, Cores)
+        
+        -- BOTÕES DA SIDEBAR
+        local SistemaBotoes = CriadorBotoes.Criar(
+            Menu.Lista,
             Cores,
-            "Selecionar categoria",
-            {"Materiais", "Outros"},
-            function(Escolha)
-                print("Selecionado:", Escolha)
+            NavegacaoSistema.Categorias,
+        
+            function(Nome)
+        
+                local PaginaAntiga =
+                    Paginas[NavegacaoSistema.PaginaAtual]
+        
+                local PaginaNova = Paginas[Nome]
+        
+                if not PaginaNova then
+                    return
+                end
+        
+                if Nome == NavegacaoSistema.PaginaAtual then
+                    return
+                end
+        
+                Transicoes.Executar(PaginaAntiga, PaginaNova)
+        
+                NavegacaoSistema.PaginaAtual = Nome
+        
             end
         )
+        
+        SistemaBotoes.Selecionar("Inicio")
         
         -- MINIMIZAR
         Minimizar.Criar(ScreenGui, Janela, Cores)
         
-        -- ANIMAÇÃO DE ENTRADA
+        -- ANIMAÇÃO INICIAL
         Entrada.Executar(Janela)
         
-        print("THE EMINENCE carregado!")
+        print("THE EMINENCE carregado com sucesso!")
 
       end)(unpack(_vararg))
     end,
@@ -1185,12 +1332,33 @@ return (function(oldRequire, ...)
             Sistema.Paginas = {}
             Sistema.PaginaAtual = nil
         
+            -- CATEGORIAS DO PAINEL
+        
+            Sistema.Categorias = {
+                "Inicio",
+                "Farm",
+                "Combate",
+                "Teleporte",
+                "Inventario",
+                "Missoes",
+                "Configuracoes"
+            }
+        
+            -- CRIAR PAGINA
+        
             function Sistema.CriarPagina(Nome)
         
+                if Sistema.Paginas[Nome] then
+                    warn("Página já existe: " .. Nome)
+                    return Sistema.Paginas[Nome]
+                end
+        
                 local Pagina = Instance.new("Frame")
-                Pagina.Name = Nome
+                Pagina.Name = Nome .. "Frame"
                 Pagina.Size = UDim2.new(1, 0, 1, 0)
+                Pagina.Position = UDim2.new(0, 0, 0, 0)
                 Pagina.BackgroundTransparency = 1
+                Pagina.BorderSizePixel = 0
                 Pagina.Visible = false
                 Pagina.Parent = Conteudo
         
@@ -1199,12 +1367,14 @@ return (function(oldRequire, ...)
                 return Pagina
             end
         
+            -- TROCAR PAGINA
+        
             function Sistema.TrocarPagina(Nome)
         
                 local Pagina = Sistema.Paginas[Nome]
         
                 if not Pagina then
-                    warn("Página não encontrada: " .. Nome)
+                    warn("Página não encontrada: " .. tostring(Nome))
                     return
                 end
         
@@ -1214,12 +1384,19 @@ return (function(oldRequire, ...)
         
                 Pagina.Visible = true
                 Sistema.PaginaAtual = Nome
+        
+                return Pagina
             end
         
-            Sistema.CriarPagina("Farm")
-            Sistema.CriarPagina("Configuracoes")
+            -- CRIAR TODAS AS PAGINAS
         
-            Sistema.TrocarPagina("Farm")
+            for _, Nome in ipairs(Sistema.Categorias) do
+                Sistema.CriarPagina(Nome)
+            end
+        
+            -- PAGINA INICIAL
+        
+            Sistema.TrocarPagina("Inicio")
         
             return Sistema
         end
@@ -1235,6 +1412,7 @@ return (function(oldRequire, ...)
   _modules['Animacoes/Saida'] = _modules['Animacoes/Saida.lua']
   _modules['Animacoes/Transicoes'] = _modules['Animacoes/Transicoes.lua']
   _modules['Config/Cores'] = _modules['Config/Cores.lua']
+  _modules['Interface/Botoes'] = _modules['Interface/Botoes.lua']
   _modules['Interface/Dropdown'] = _modules['Interface/Dropdown.lua']
   _modules['Interface/Minimizar'] = _modules['Interface/Minimizar.lua']
   _modules['Interface/Painel'] = _modules['Interface/Painel.lua']
