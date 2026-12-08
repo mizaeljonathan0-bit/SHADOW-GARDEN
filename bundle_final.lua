@@ -308,6 +308,168 @@ return (function(oldRequire, ...)
     end,
   }
 
+  _modules['Interface/AutoMaterial.lua'] = {
+    cached = false,
+    value = nil,
+    load = function()
+      return (function(...)
+        -- AutoMaterial.lua
+        -- Loop que escolhe um material no SeletorMateriais e chama a ação (Farmador)
+
+        local AutoMaterial = {}
+
+        -- =========================================================
+        -- CONFIGURAÇÃO
+        -- =========================================================
+        local Config = {
+            IntervaloAcao = 1.5,     -- segundos entre cada ciclo
+            Rotacionar    = false,   -- false = prioridade | true = passa por todos
+
+            -- Modo Prioridade: pega o primeiro desta lista que existir no seletor
+            Prioridade = {
+                "Raw Metal",
+                "Hemp Rope",
+                "Canvas Scrap",
+                "Pine Tar",
+                "Seashell",
+            },
+
+            -- Se nada da prioridade existir, pega o primeiro da lista alfabética
+            FallbackPrimeiroDisponivel = true,
+        }
+
+        -- =========================================================
+        -- ESTADO INTERNO
+        -- =========================================================
+        local Estado = {
+            Ativo      = false,
+            Sistema    = nil,   -- referência ao SeletorMateriais
+            Acao       = nil,   -- função que o usuário fornece (Farmador.Farmar)
+            Thread     = nil,
+            IndiceRot  = 0,
+            UltimoErro = nil,
+        }
+
+        -- =========================================================
+        -- ESCOLHA DO MATERIAL
+        -- =========================================================
+
+        -- Modo prioridade
+        local function EscolherPorPrioridade()
+            local S = Estado.Sistema
+            if not S then return nil end
+
+            for _, Nome in ipairs(Config.Prioridade) do
+                if S.Botoes[Nome] then
+                    return Nome
+                end
+            end
+
+            if Config.FallbackPrimeiroDisponivel then
+                local Todos = S.Listar()
+                return Todos[1]
+            end
+
+            return nil
+        end
+
+        -- Modo rotação
+        local function EscolherPorRotacao()
+            local S = Estado.Sistema
+            if not S then return nil end
+
+            local Todos = S.Listar()
+            if #Todos == 0 then return nil end
+
+            Estado.IndiceRot = (Estado.IndiceRot % #Todos) + 1
+            return Todos[Estado.IndiceRot]
+        end
+
+        -- =========================================================
+        -- LOOP PRINCIPAL
+        -- =========================================================
+        local function Loop()
+            while Estado.Ativo do
+                local Nome = Config.Rotacionar
+                    and EscolherPorRotacao()
+                    or  EscolherPorPrioridade()
+
+                if Nome then
+                    -- 1) Marca na UI (fecha lista, atualiza botão, chama Callback)
+                    Estado.Sistema:Selecionar(Nome)
+
+                    -- 2) Executa a ação (Farmador.Farmar)
+                    if Estado.Acao then
+                        local Ok, Erro = pcall(Estado.Acao, Nome)
+                        if not Ok then
+                            Estado.UltimoErro = tostring(Erro)
+                            warn("[AutoMaterial] Erro na ação:", Erro)
+                        end
+                    end
+                end
+
+                task.wait(Config.IntervaloAcao)
+            end
+        end
+
+        -- =========================================================
+        -- API PÚBLICA
+        -- =========================================================
+
+        -- Chame UMA vez, depois de criar o Sistema (seletor)
+        function AutoMaterial.Iniciar(SistemaSeletor, FuncaoAcao)
+            assert(SistemaSeletor and SistemaSeletor.Selecionar,
+                   "Sistema inválido — passe o retorno de SeletorMateriais.Criar()")
+            Estado.Sistema = SistemaSeletor
+            Estado.Acao    = FuncaoAcao
+        end
+
+        -- Ajusta config sem reiniciar
+        function AutoMaterial.Configurar(NovaConfig)
+            for K, V in pairs(NovaConfig) do
+                Config[K] = V
+            end
+        end
+
+        function AutoMaterial.Ativar()
+            if Estado.Ativo then return end
+            if not Estado.Sistema then
+                warn("[AutoMaterial] Chame Iniciar() primeiro")
+                return
+            end
+            Estado.Ativo  = true
+            Estado.Thread = task.spawn(Loop)
+            print("[AutoMaterial] ATIVADO (rotacao:", Config.Rotacionar, ")")
+        end
+
+        function AutoMaterial.Desativar()
+            if not Estado.Ativo then return end
+            Estado.Ativo = false
+            print("[AutoMaterial] DESATIVADO")
+        end
+
+        function AutoMaterial.Alternar()
+            if Estado.Ativo then
+                AutoMaterial.Desativar()
+            else
+                AutoMaterial.Ativar()
+            end
+        end
+
+        function AutoMaterial.EstaAtivo()
+            return Estado.Ativo
+        end
+
+        function AutoMaterial.UltimoErro()
+            return Estado.UltimoErro
+        end
+
+        return AutoMaterial
+
+      end)(unpack(_vararg))
+    end,
+  }
+
   _modules['Interface/Botoes.lua'] = {
     cached = false,
     value = nil,
@@ -710,43 +872,30 @@ return (function(oldRequire, ...)
     value = nil,
     load = function()
       return (function(...)
-        -- Farmador.lua
         local Players           = game:GetService("Players")
         local RunService        = game:GetService("RunService")
-        local ReplicatedStorage = game:GetService("ReplicatedStorage")
+        local TweenService      = game:GetService("TweenService") -- NOVO: Voo Suave
 
         local MapaDrops = require(script.Parent.MapaDrops)
 
         local LocalPlayer = Players.LocalPlayer
         local Farmador = {}
 
-        -- =========================================================
-        -- CONFIG
-        -- =========================================================
         local Config = {
-            VelocidadeVoo      = 80,
-            DistanciaAtaque    = 10,   -- para de voar e ataca
-            AlturaVoo          = 5,    -- voa a X studs acima do NPC
-            TempoMaxFarm       = 45,   -- desiste depois de X segundos perseguindo
-            IntervaloAtaque    = 0.3,  -- entre cada M1
-            DistanciaColeta    = 15,   -- raio pra pegar drops no chão
-            RaioProcuraNPC     = 500,  -- raio pra achar NPC no workspace
+            VelocidadeVoo    = 80,
+            DistanciaAtaque  = 10,
+            AlturaVoo        = 5,
+            TempoMaxFarm     = 45,
+            IntervaloAtaque  = 0.3,
+            RaioProcuraNPC   = 500,
         }
 
-        -- =========================================================
-        -- ESTADO DE VOO
-        -- =========================================================
         local Voo = {
-            Ativo    = false,
-            BV       = nil,
-            BG       = nil,
-            Conexao  = nil,
-            AlvoPos  = nil,
+            Ativo   = false,
+            HRP     = nil,
         }
 
-        -- =========================================================
-        -- 1️⃣ VOO
-        -- =========================================================
+        -- ===== VOO (SUAVE E ANTI-CHEAT) =====
         function Farmador.IniciarVoo()
             if Voo.Ativo then return end
             local char = LocalPlayer.Character
@@ -754,65 +903,46 @@ return (function(oldRequire, ...)
             local hrp = char:FindFirstChild("HumanoidRootPart")
             if not hrp then return end
 
-            Voo.BV = Instance.new("BodyVelocity")
-            Voo.BV.MaxForce = Vector3.new(9e4, 9e4, 9e4)
-            Voo.BV.Velocity = Vector3.zero
-            Voo.BV.Parent   = hrp
+            local humanoid = char:FindFirstChildOfClass("Humanoid")
+            if humanoid then humanoid.PlatformStand = true end -- Impede de cair
 
-            Voo.BG = Instance.new("BodyGyro")
-            Voo.BG.MaxTorque = Vector3.new(9e4, 9e4, 9e4)
-            Voo.BG.P        = 9e4
-            Voo.BG.CFrame   = hrp.CFrame
-            Voo.BG.Parent   = hrp
-
-            Voo.Ativo   = true
-            Voo.AlvoPos = nil
-
-            Voo.Conexao = RunService.RenderStepped:Connect(function()
-                if not Voo.Ativo or not Voo.BV or not Voo.AlvoPos then return end
-                local diff = Voo.AlvoPos - hrp.Position
-                Voo.BV.Velocity = diff.Unit * Config.VelocidadeVoo
-                Voo.BG.CFrame   = CFrame.new(hrp.Position, Voo.AlvoPos)
-            end)
+            Voo.Ativo = true
+            Voo.HRP = hrp
         end
 
         function Farmador.PararVoo()
-            Voo.Ativo   = false
-            Voo.AlvoPos = nil
-            if Voo.Conexao then Voo.Conexao:Disconnect() end
-            if Voo.BV then Voo.BV:Destroy() end
-            if Voo.BG then Voo.BG:Destroy() end
-            Voo.BV, Voo.BG, Voo.Conexao = nil, nil, nil
+            Voo.Ativo = false
+            Voo.HRP = nil
+            local char = LocalPlayer.Character
+            if char then
+                local humanoid = char:FindFirstChildOfClass("Humanoid")
+                if humanoid then humanoid.PlatformStand = false end
+            end
         end
 
         function Farmador.VoarPara(Posicao)
-            Voo.AlvoPos = Posicao
+            if not Voo.Ativo or not Voo.HRP then return end
+            local Distancia = (Voo.HRP.Position - Posicao).Magnitude
+            if Distancia < 2 then return end -- Se já está lá, não faz nada
+            
+            local Tempo = Distancia / Config.VelocidadeVoo
+            local Tween = TweenService:Create(Voo.HRP, TweenInfo.new(Tempo, Enum.EasingStyle.Linear), {CFrame = CFrame.new(Posicao)})
+            Tween:Play()
         end
 
-        -- =========================================================
-        -- 2️⃣ ACHAR NPC
-        -- =========================================================
+        -- ===== ACHAR NPC =====
         function Farmador.AcharNPC(NomeMaterial)
             local Prefixo = MapaDrops.ObterNPC(NomeMaterial)
-            if not Prefixo then
-                warn("[Farmador] Sem NPC mapeado para:", NomeMaterial)
-                return nil
-            end
+            if not Prefixo then return nil end
 
-            local PastaEnemys = workspace:FindFirstChild("Playability")
-                             and workspace.Playability:FindFirstChild("Enemys")
-            if not PastaEnemys then
-                warn("[Farmador] workspace.Playability.Enemys não encontrada")
-                return nil
-            end
+            local PastaEnemys = workspace:FindFirstChild("Playability") and workspace.Playability:FindFirstChild("Enemys")
+            if not PastaEnemys then return nil end
 
             local char = LocalPlayer.Character
             local hrp  = char and char:FindFirstChild("HumanoidRootPart")
             if not hrp then return nil end
 
-            -- Procura o NPC mais próximo VIVO que combina com o prefixo
             local MelhorNPC, MenorDist = nil, math.huge
-
             for _, obj in ipairs(PastaEnemys:GetChildren()) do
                 if MapaDrops.CombinaNome(obj.Name, Prefixo) then
                     local humanoid = obj:FindFirstChildOfClass("Humanoid")
@@ -826,52 +956,20 @@ return (function(oldRequire, ...)
                     end
                 end
             end
-
             return MelhorNPC
         end
 
-        -- =========================================================
-        -- 3️⃣ ATAQUE
-        -- =========================================================
-        local function Atacar(NPC)
+        -- ===== ATAQUE =====
+        local function Atacar()
             local char = LocalPlayer.Character
             if not char then return end
-
-            -- Tenta usar uma Tool equipada (espada, bastão, etc.)
             local Tool = char:FindFirstChildWhichIsA("Tool")
             if Tool then
                 pcall(function() Tool:Activate() end)
-                return
             end
-
-            -- Sem tool? Tenta achar na mochila
-            local Backpack = LocalPlayer:FindFirstChild("Backpack")
-            local ToolMochila = Backpack and Backpack:FindFirstChildWhichIsA("Tool")
-            if ToolMochila then
-                pcall(function() ToolMochila.Parent = char end)
-                task.wait(0.1)
-                pcall(function() ToolMochila:Activate() end)
-                return
-            end
-
-            -- Fallback: tenta Remote de combate (se descobrir, ajuste aqui)
-            -- local Remote = ReplicatedStorage:FindFirstChild("AttackRemote", true)
-            -- if Remote then Remote:FireServer() end
         end
 
-        -- =========================================================
-        -- 4️⃣ COLETA DE DROP
-        -- =========================================================
-        local function ColetarDrops()
-            -- ⚠️ Não sabemos ainda se drop é no chão ou automático.
-            -- Se no chão: procuramos partes próximas e voamos até elas.
-            -- Por padrão: só ficamos parado por 0.5s (drop automático costuma ser instantâneo)
-            task.wait(0.5)
-        end
-
-        -- =========================================================
-        -- 🎯 FARM COMPLETO
-        -- =========================================================
+        -- ===== FARM COMPLETO =====
         function Farmador.Farmar(NomeMaterial)
             local NPC = Farmador.AcharNPC(NomeMaterial)
             if not NPC then
@@ -882,41 +980,34 @@ return (function(oldRequire, ...)
             print("[Farmador] Indo atrás de:", NPC.Name)
             Farmador.IniciarVoo()
 
-            local inicio   = tick()
-            local morreu   = false
-
-            local char = LocalPlayer.Character
-            local hrp  = char and char:FindFirstChild("HumanoidRootPart")
+            local inicio = tick()
+            local morreu = false
 
             while tick() - inicio < Config.TempoMaxFarm do
-                -- NPC sumiu / morreu?
                 if not NPC.Parent then morreu = true break end
                 local humanoid = NPC:FindFirstChildOfClass("Humanoid")
                 if not humanoid or humanoid.Health <= 0 then morreu = true break end
 
                 local hrpNPC = NPC:FindFirstChild("HumanoidRootPart")
-                if not hrpNPC then task.wait(0.1) continue end
-
-                local dist = (hrp.Position - hrpNPC.Position).Magnitude
-
-                if dist > Config.DistanciaAtaque then
-                    -- Ainda longe: voa até em cima do NPC
-                    Farmador.VoarPara(hrpNPC.Position + Vector3.new(0, Config.AlturaVoo, 0))
-                else
-                    -- Perto: para de voar e ataca
-                    Farmador.VoarPara(hrp.Position) -- fica parado
-                    Atacar(NPC)
-                    task.wait(Config.IntervaloAtaque)
+                if hrpNPC then
+                    local char = LocalPlayer.Character
+                    local hrp  = char and char:FindFirstChild("HumanoidRootPart")
+                    if hrp then
+                        local dist = (hrp.Position - hrpNPC.Position).Magnitude
+                        if dist > Config.DistanciaAtaque then
+                            Farmador.VoarPara(hrpNPC.Position + Vector3.new(0, Config.AlturaVoo, 0))
+                        else
+                            Atacar()
+                            task.wait(Config.IntervaloAtaque)
+                        end
+                    end
                 end
+                task.wait(0.1)
             end
 
             Farmador.PararVoo()
-
             if morreu then
-                print("[Farmador] NPC morto. Coletando drops...")
-                ColetarDrops()
-            else
-                warn("[Farmador] Tempo esgotado perseguindo", NPC.Name)
+                print("[Farmador] NPC morto!")
             end
         end
 
@@ -1827,7 +1918,6 @@ return (function(oldRequire, ...)
     value = nil,
     load = function()
       return (function(...)
-        
         -- THE EMINENCE
         -- Arquivo principal
         
@@ -1848,11 +1938,17 @@ return (function(oldRequire, ...)
         local Sidebar = require("Interface/Sidebar")
         local CriadorBotoes = require("Interface/Botoes")
         local Minimizar = require("Interface/Minimizar")
+        local Farmador     = require("Interface/Farmador")
+        local AutoMaterial = require("Interface/AutoMaterial")
         
         -- COMPONENTES
         local SeletorMateriais = require("Interface/SeletorMateriais")
         local ControlesFarm = require("Interface/ControlesFarm")
         local SeletorIlhas = require("Interface/SeletorIlhas")
+        
+        -- ⭐ NOVOS MÓDULOS DE AUTO MATERIAL
+        local Farmador     = require("Interface/Farmador")
+        local AutoMaterial = require("Interface/AutoMaterial")
         
         -- SISTEMAS
         local Navegacao = require("Sistemas/Navegacao")
@@ -2029,6 +2125,32 @@ return (function(oldRequire, ...)
             Janela,
             Cores
         )
+        
+        -- ⭐ BOTÃO DE LIGAR/DESLIGAR NA TELA (Para Celular)
+        local BotaoAuto = Instance.new("TextButton")
+        BotaoAuto.Name = "BotaoLigarAuto"
+        BotaoAuto.Size = UDim2.fromOffset(200, 40)
+        BotaoAuto.Position = UDim2.new(0, 10, 0, 220) -- Fica logo abaixo do seletor
+        BotaoAuto.BackgroundColor3 = Cores.RoxoNeon
+        BotaoAuto.TextColor3 = Color3.new(1, 1, 1)
+        BotaoAuto.TextSize = 14
+        BotaoAuto.Font = Enum.Font.GothamBold
+        BotaoAuto.Text = "LIGAR AUTO FARM"
+        BotaoAuto.Parent = Paginas.Farm
+        
+        -- Função que muda a cor e o texto quando clica
+        BotaoAuto.Activated:Connect(function()
+            AutoMaterial.Alternar()
+            
+            if AutoMaterial.EstaAtivo() then
+                BotaoAuto.Text = "DESLIGAR AUTO FARM"
+                BotaoAuto.BackgroundColor3 = Color3.fromRGB(200, 50, 50) -- Vermelho
+            else
+                BotaoAuto.Text = "LIGAR AUTO FARM"
+                BotaoAuto.BackgroundColor3 = Cores.RoxoNeon -- Roxo normal
+                Farmador.Parar() -- Garante que para de voar se desligar
+            end
+        end)
         
         -- ANIMAÇÃO INICIAL
         Entrada.Executar(Janela)
@@ -2294,6 +2416,7 @@ return (function(oldRequire, ...)
   _modules['Animacoes/Saida'] = _modules['Animacoes/Saida.lua']
   _modules['Animacoes/Transicoes'] = _modules['Animacoes/Transicoes.lua']
   _modules['Config/Cores'] = _modules['Config/Cores.lua']
+  _modules['Interface/AutoMaterial'] = _modules['Interface/AutoMaterial.lua']
   _modules['Interface/Botoes'] = _modules['Interface/Botoes.lua']
   _modules['Interface/ControlesFarm'] = _modules['Interface/ControlesFarm.lua']
   _modules['Interface/Dropdown'] = _modules['Interface/Dropdown.lua']
