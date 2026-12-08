@@ -23,7 +23,6 @@ function Navegacao.Criar(Conteudo, Cores)
     -- TODAS AS PÁGINAS, INCLUSIVE AS TEMPORARIAMENTE OCULTAS.
     Sistema.PaginasInternas = {
         "Inicio",
-        "AutoFarm",
         "Farm",
         "Combate",
         "Teleporte",
