@@ -12,6 +12,7 @@ local Painel = require(script.Parent.Interface.Painel)
 local Sidebar = require(script.Parent.Interface.Sidebar)
 local CriadorBotoes = require(script.Parent.Interface.Botoes)
 local Minimizar = require(script.Parent.Interface.Minimizar)
+local SeletorMateriais = require(script.Parent.Interface.SeletorMateriais)
 
 -- SISTEMAS
 local Navegacao = require(script.Parent.Sistemas.Navegacao)
@@ -37,7 +38,7 @@ local NavegacaoSistema = Navegacao.Criar(Conteudo, Cores)
 -- PÁGINAS
 local Paginas = NavegacaoSistema.Paginas
 
--- PÁGINAS DE DEMONSTRAÇÃO
+-- CRIAR APRESENTAÇÃO DAS PÁGINAS
 local function CriarApresentacao(Pagina, Titulo, Descricao)
 
     local TextoTitulo = Instance.new("TextLabel")
@@ -68,36 +69,42 @@ local function CriarApresentacao(Pagina, Titulo, Descricao)
 
 end
 
+-- INÍCIO
 CriarApresentacao(
     Paginas.Inicio,
     "Bem-vindo ao The Eminence",
     "Painel principal. Seu próximo passo começa aqui."
 )
 
+-- FARM
 CriarApresentacao(
     Paginas.Farm,
     "Farm",
-    "Em breve: ferramentas e funções de farm."
+    "Selecione o material que deseja utilizar."
 )
 
+-- COMBATE
 CriarApresentacao(
     Paginas.Combate,
     "Combate",
     "Em breve: recursos relacionados ao combate."
 )
 
+-- TELEPORTE
 CriarApresentacao(
     Paginas.Teleporte,
     "Teleporte",
     "Em breve: opções de localização e teleporte."
 )
 
+-- INVENTÁRIO
 CriarApresentacao(
     Paginas.Inventario,
     "Inventário",
     "Em breve: recursos para organizar seu inventário."
 )
 
+-- MISSÕES
 CriarApresentacao(
     Paginas.Missoes,
     "Missões",
@@ -106,6 +113,16 @@ CriarApresentacao(
 
 -- CONFIGURAÇÕES
 Configuracoes.Criar(Paginas.Configuracoes, Cores)
+
+-- SELETOR DE MATERIAIS
+local SistemaMateriais = SeletorMateriais.Criar(
+    Paginas.Farm,
+    Cores,
+
+    function(Material)
+        print("Material selecionado:", Material)
+    end
+)
 
 -- BOTÕES DA SIDEBAR
 local SistemaBotoes = CriadorBotoes.Criar(
