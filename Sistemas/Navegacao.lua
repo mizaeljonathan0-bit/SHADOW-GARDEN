@@ -13,6 +13,7 @@ function Navegacao.Criar(Conteudo, Cores)
 
     Sistema.Categorias = {
         "Inicio",
+        "AutoFarm",
         "Farm",
         "Combate",
         "Inventario",
@@ -23,6 +24,7 @@ function Navegacao.Criar(Conteudo, Cores)
     -- TODAS AS PÁGINAS, INCLUSIVE AS TEMPORARIAMENTE OCULTAS.
     Sistema.PaginasInternas = {
         "Inicio",
+        "AutoFarm",
         "Farm",
         "Combate",
         "Teleporte",

@@ -2,6 +2,7 @@ local Painel = {}
 
 function Painel.Criar(PlayerGui, Cores)
     local UserInputService = game:GetService("UserInputService")
+    local TweenService = game:GetService("TweenService")
 
     local ScreenGui = Instance.new("ScreenGui")
     ScreenGui.Name = "TheEminence"
@@ -24,6 +25,49 @@ function Painel.Criar(PlayerGui, Cores)
     Borda.Color = Cores.RoxoNeon
     Borda.Thickness = 1.5
 
+    -- Dois pontos de luz percorrem o contorno do painel.
+    local function CriarLuzBorda(Atraso)
+        local Luz = Instance.new("Frame")
+        Luz.Name = "LuzNeonMovel"
+        Luz.Size = UDim2.fromOffset(8, 8)
+        Luz.AnchorPoint = Vector2.new(0.5, 0.5)
+        Luz.Position = UDim2.fromOffset(8, 8)
+        Luz.BackgroundColor3 = Cores.Lavanda
+        Luz.BorderSizePixel = 0
+        Luz.ZIndex = 20
+        Luz.Parent = Janela
+        Instance.new("UICorner", Luz).CornerRadius = UDim.new(1, 0)
+        local Brilho = Instance.new("UIStroke", Luz)
+        Brilho.Color = Cores.RoxoNeon
+        Brilho.Thickness = 2
+
+        task.spawn(function()
+            task.wait(Atraso)
+            while Luz.Parent do
+                local Largura, Altura = Janela.AbsoluteSize.X, Janela.AbsoluteSize.Y
+                local Pontos = {
+                    UDim2.fromOffset(Largura - 8, 8),
+                    UDim2.fromOffset(Largura - 8, Altura - 8),
+                    UDim2.fromOffset(8, Altura - 8),
+                    UDim2.fromOffset(8, 8)
+                }
+                for _, Destino in ipairs(Pontos) do
+                    if not Luz.Parent then break end
+                    local Movimento = TweenService:Create(
+                        Luz,
+                        TweenInfo.new(1.35, Enum.EasingStyle.Linear),
+                        {Position = Destino}
+                    )
+                    Movimento:Play()
+                    Movimento.Completed:Wait()
+                end
+            end
+        end)
+    end
+
+    CriarLuzBorda(0)
+    CriarLuzBorda(1.35)
+
     -- Layout proporcional: sidebar, cabeçalho e conteúdo acompanham a janela.
     local function AtualizarTamanho()
         local Camera = workspace.CurrentCamera
@@ -31,12 +75,14 @@ function Painel.Criar(PlayerGui, Cores)
         local Tela = Camera.ViewportSize
         local largura, altura
 
-        if Tela.X < 800 then
-            largura = Tela.X * 0.96
-            altura = Tela.Y * 0.82
+        if Tela.X > Tela.Y then
+            -- Paisagem: painel compacto e centralizado.
+            largura = math.min(Tela.X * 0.46, 760)
+            altura = math.min(Tela.Y * 0.68, 500)
         else
-            largura = math.min(Tela.X * 0.52, 900)
-            altura = math.min(Tela.Y * 0.66, 620)
+            -- Retrato: usa mais largura, mas reduz bastante a altura.
+            largura = Tela.X * 0.86
+            altura = Tela.Y * 0.64
         end
 
         Janela.Size = UDim2.fromOffset(math.floor(largura), math.floor(altura))

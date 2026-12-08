@@ -11,13 +11,13 @@ function Botoes.Criar(Lista, Cores, Categorias, Callback)
     Layout.FillDirection = Enum.FillDirection.Vertical
     Layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
     Layout.SortOrder = Enum.SortOrder.LayoutOrder
-    Layout.Padding = UDim.new(0, 6)
+    Layout.Padding = UDim.new(0, 4)
     Layout.Parent = Lista
 
     for Ordem, Nome in ipairs(Categorias) do
         local Botao = Instance.new("TextButton")
         Botao.Name = Nome .. "Button"
-        Botao.Size = UDim2.new(1, 0, 0, 36)
+        Botao.Size = UDim2.new(1, 0, 0, 29)
         Botao.BackgroundColor3 = CorNormal
         Botao.BorderSizePixel = 0
         Botao.Text = Nome
@@ -36,8 +36,8 @@ function Botoes.Criar(Lista, Cores, Categorias, Callback)
         Instance.new("UICorner", Botao).CornerRadius = UDim.new(0, 6)
 
         local function AtualizarAltura()
-            local escala = math.clamp(Lista.AbsoluteSize.X / 143, 0.72, 1.12)
-            Botao.Size = UDim2.new(1, 0, 0, math.floor(36 * escala))
+            local escala = math.clamp(Lista.AbsoluteSize.X / 143, 0.68, 1.0)
+            Botao.Size = UDim2.new(1, 0, 0, math.floor(29 * escala))
         end
         Lista:GetPropertyChangedSignal("AbsoluteSize"):Connect(AtualizarAltura)
         AtualizarAltura()

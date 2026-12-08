@@ -39,7 +39,7 @@ function SeletorMateriais.Criar(Pagina, Cores, Callback)
     -- =========================================================
     local Painel = Instance.new("Frame")
     Painel.Name                   = "PainelMateriais"
-    Painel.Size                   = UDim2.new(1, -20, 0, 100)
+    Painel.Size                   = UDim2.new(0.62, -15, 0, 100)
     Painel.Position               = UDim2.new(0, 10, 0, 110)
     Painel.BackgroundColor3       = Cores.FundoSecundario
     Painel.BorderSizePixel        = 0
@@ -123,7 +123,7 @@ function SeletorMateriais.Criar(Pagina, Cores, Callback)
 
         Sistema.Aberta = false
         Lista.Visible  = false
-        Painel.Size    = UDim2.new(1, -20, 0, 100)
+        Painel.Size    = UDim2.new(0.62, -15, 0, 100)
         AtualizarTextoBotao()
 
         if Sistema.Callback then
@@ -164,8 +164,8 @@ function SeletorMateriais.Criar(Pagina, Cores, Callback)
         Lista.Visible  = Sistema.Aberta
 
         Painel.Size = Sistema.Aberta
-            and UDim2.new(1, -20, 0, 215)
-            or  UDim2.new(1, -20, 0, 100)
+            and UDim2.new(0.62, -15, 0, 215)
+            or  UDim2.new(0.62, -15, 0, 100)
 
         AtualizarTextoBotao()
     end)
