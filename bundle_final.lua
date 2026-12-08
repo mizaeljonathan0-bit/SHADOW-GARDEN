@@ -1911,7 +1911,13 @@ return (function(oldRequire, ...)
         local Players = game:GetService("Players")
         local TweenService = game:GetService("TweenService")
 
-        local MapaDrops = require("MapaDrops")
+        local MapaDrops = {
+            ["Raw Metal"]    = "Marine",
+            ["Hemp Rope"]    = "Marine",
+            ["Canvas Scrap"] = "Marine",
+            ["Pine Tar"]     = "Marine",
+            ["Seashell"]     = "Marine",
+        }
         local LocalPlayer = Players.LocalPlayer
 
         local Farmador = {}
