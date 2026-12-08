@@ -23,7 +23,7 @@ function Sidebar.Criar(Painel, Cores)
     Imagem.Position = UDim2.new(0.5, -44, 0, 20)
     Imagem.BackgroundColor3 = Cores.FundoPainel
     Imagem.BackgroundTransparency = 0
-    Imagem.Image = ""
+    Imagem.Image = "rbxassetid://16372539870"
     Imagem.ScaleType = Enum.ScaleType.Crop
     Imagem.Parent = Barra
 
