@@ -2,7 +2,13 @@ local Players           = game:GetService("Players")
 local RunService        = game:GetService("RunService")
 local TweenService      = game:GetService("TweenService") -- NOVO: Voo Suave
 
-local MapaDrops = require(script.Parent.MapaDrops)
+local MapaDrops = {
+    ["Raw Metal"]    = "Marine Recruit",
+    ["Hemp Rope"]    = "Marine Recruit",
+    ["Canvas Scrap"] = "Marine Recruit",
+    ["Pine Tar"]     = "Marine Recruit",
+    ["Seashell"]     = "Marine Recruit",
+}
 
 local LocalPlayer = Players.LocalPlayer
 local Farmador = {}
