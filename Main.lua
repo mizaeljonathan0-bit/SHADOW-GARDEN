@@ -23,6 +23,7 @@ local SeletorIlhas = require(script.Parent.Panels.Componentes.SeletorIlhas)
 -- AUTOMAÇÃO
 local Farmador = require(script.Parent.Scripts.Automacao.Farmador)
 local AutoMaterial = require(script.Parent.Scripts.Automacao.AutoMaterial)
+local AutoFarm = require(script.Parent.Scripts.Personalizados.AutoFarm)
 
 -- SISTEMAS
 local Navegacao = require(script.Parent.Sistemas.Navegacao)
@@ -83,7 +84,6 @@ local function CriarApresentacao(Pagina, Titulo, Descricao)
 end
 
 CriarApresentacao(Paginas.Inicio, "Bem-vindo ao Shadow Garden", "Painel principal.")
-CriarApresentacao(Paginas.AutoFarm, "Auto Farm", "Espaço reservado para seu script de farm automático.")
 CriarApresentacao(Paginas.Farm, "Farm de Material", "Selecione um material e inicie a coleta.")
 CriarApresentacao(Paginas.Combate, "Combate", "Recursos de combate.")
 CriarApresentacao(Paginas.Teleporte, "Teleporte", "Selecione seu destino.")
@@ -133,94 +133,112 @@ NavegacaoSistema.TrocarPagina("Inicio")
 SistemaBotoes.Selecionar("Inicio")
 
 -- =========================================================
--- ⭐ FIAÇÃO DO AUTO MATERIAL E BOTÕES DA TELA
+-- CONTROLES COMPACTOS DE FARM
 -- =========================================================
 
 AutoMaterial.Iniciar(SistemaMateriais, function(NomeMaterial)
     Farmador.Farmar(NomeMaterial)
+end, function()
+    if Farmador.Parar then Farmador.Parar() end
 end)
 
--- Função para parar tudo (chamada pelo botão X)
-local function PararTudo()
-    AutoMaterial.Desativar()
-    if Farmador.Parar then Farmador.Parar() end
-    print("Auto Farm Parado.")
-    SistemaNotificacoes.Enviar("Auto Farm Desligado", "Info")
+local function CriarInterruptor(Pagina, Nome, PosicaoY, Callback)
+    local Linha = Instance.new("Frame")
+    Linha.Name = "Linha" .. Nome:gsub("%s+", "")
+    Linha.Size = UDim2.new(0.31, 0, 0, 36)
+    Linha.Position = UDim2.new(0.67, 0, 0, PosicaoY)
+    Linha.BackgroundTransparency = 1
+    Linha.Parent = Pagina
+
+    local Texto = Instance.new("TextLabel")
+    Texto.Size = UDim2.new(1, -48, 1, 0)
+    Texto.BackgroundTransparency = 1
+    Texto.Text = Nome
+    Texto.TextColor3 = Cores.Lavanda
+    Texto.TextSize = 11
+    Texto.Font = Enum.Font.GothamMedium
+    Texto.TextXAlignment = Enum.TextXAlignment.Left
+    Texto.Parent = Linha
+
+    local Trilha = Instance.new("TextButton")
+    Trilha.Name = "Interruptor"
+    Trilha.Size = UDim2.fromOffset(44, 24)
+    Trilha.Position = UDim2.new(1, -44, 0.5, -12)
+    Trilha.BackgroundColor3 = Color3.fromRGB(65, 60, 72)
+    Trilha.Text = ""
+    Trilha.AutoButtonColor = false
+    Trilha.Parent = Linha
+    Instance.new("UICorner", Trilha).CornerRadius = UDim.new(1, 0)
+
+    local Pino = Instance.new("Frame")
+    Pino.Name = "Pino"
+    Pino.Size = UDim2.fromOffset(18, 18)
+    Pino.Position = UDim2.fromOffset(3, 3)
+    Pino.BackgroundColor3 = Color3.fromRGB(245, 240, 255)
+    Pino.BorderSizePixel = 0
+    Pino.Parent = Trilha
+    Instance.new("UICorner", Pino).CornerRadius = UDim.new(1, 0)
+
+    local Ativo = false
+    local function AtualizarVisual()
+        Trilha.BackgroundColor3 = Ativo and Cores.RoxoNeon or Color3.fromRGB(65, 60, 72)
+        Pino.Position = Ativo and UDim2.new(1, -21, 0, 3) or UDim2.fromOffset(3, 3)
+    end
+
+    Trilha.Activated:Connect(function()
+        if Ativo then
+            Callback(false)
+            Ativo = false
+            AtualizarVisual()
+            return
+        end
+
+        local Iniciado = Callback(true)
+        if Iniciado ~= false then
+            Ativo = true
+            AtualizarVisual()
+        end
+    end)
+
+    return {
+        Definir = function(NovoEstado)
+            Ativo = NovoEstado == true
+            AtualizarVisual()
+        end,
+        EstaAtivo = function() return Ativo end
+    }
 end
 
--- Botão de Ligar Auto
-local BotaoAuto = Instance.new("TextButton")
-BotaoAuto.Size = UDim2.new(0.30, -8, 0, 42)
-BotaoAuto.Position = UDim2.new(0.67, 0, 0, 145) -- Ao lado do seletor de materiais
-BotaoAuto.TextScaled = true
-local LimiteBotaoAuto = Instance.new("UITextSizeConstraint")
-LimiteBotaoAuto.MinTextSize = 10
-LimiteBotaoAuto.MaxTextSize = 14
-LimiteBotaoAuto.Parent = BotaoAuto
-BotaoAuto.BackgroundColor3 = Cores.RoxoNeon
-BotaoAuto.TextColor3 = Color3.new(1, 1, 1)
-BotaoAuto.TextSize = 14
-BotaoAuto.Font = Enum.Font.GothamBold
-BotaoAuto.Text = "INICIAR MATERIAL"
-BotaoAuto.Parent = Paginas.Farm
-Instance.new("UICorner", BotaoAuto).CornerRadius = UDim.new(0, 6)
-
--- Botão X de Emergência
-local BotaoX = Instance.new("TextButton")
-BotaoX.Size = UDim2.new(0.30, -8, 0, 32)
-BotaoX.Position = UDim2.new(0.67, 0, 0, 195)
-BotaoX.TextScaled = true
-local LimiteBotaoX = Instance.new("UITextSizeConstraint")
-LimiteBotaoX.MinTextSize = 11
-LimiteBotaoX.MaxTextSize = 16
-LimiteBotaoX.Parent = BotaoX
-BotaoX.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-BotaoX.TextColor3 = Color3.new(1, 1, 1)
-BotaoX.TextSize = 16
-BotaoX.Font = Enum.Font.GothamBold
-BotaoX.Text = "X"
-BotaoX.Parent = Paginas.Farm
-Instance.new("UICorner", BotaoX).CornerRadius = UDim.new(0, 6)
-
--- Ações dos botões
-BotaoAuto.Activated:Connect(function()
-    AutoMaterial.Alternar()
-    if AutoMaterial.EstaAtivo() then
-        BotaoAuto.Text = "PARAR MATERIAL"
-        BotaoAuto.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-        SistemaNotificacoes.Enviar("Auto Farm Ligado", "Sucesso")
-    else
-        BotaoAuto.Text = "INICIAR MATERIAL"
-        BotaoAuto.BackgroundColor3 = Cores.RoxoNeon
-        if Farmador.Parar then Farmador.Parar() end
-        SistemaNotificacoes.Enviar("Auto Farm Desligado", "Info")
+local InterruptorMaterial = CriarInterruptor(Paginas.Farm, "Material", 142, function(Ligar)
+    if Ligar then
+        AutoMaterial.Ativar()
+        if AutoMaterial.EstaAtivo() then
+            SistemaNotificacoes.Enviar("Auto Material ligado", "Sucesso")
+            return true
+        end
+        SistemaNotificacoes.Enviar("Não foi possível iniciar o Auto Material", "Erro")
+        return false
     end
+
+    AutoMaterial.Desativar()
+    if Farmador.Parar then Farmador.Parar() end
+    SistemaNotificacoes.Enviar("Auto Material desligado", "Info")
 end)
 
-BotaoX.Activated:Connect(function()
-    PararTudo()
-    BotaoAuto.Text = "INICIAR MATERIAL"
-    BotaoAuto.BackgroundColor3 = Cores.RoxoNeon
-end)
+local InterruptorAutoFarm = CriarInterruptor(Paginas.Farm, "Auto Farm", 232, function(Ligar)
+    if Ligar then
+        local Ok, Resultado = pcall(AutoFarm.Iniciar)
+        if Ok and Resultado ~= false then
+            SistemaNotificacoes.Enviar("Auto Farm ligado", "Sucesso")
+            return true
+        end
+        SistemaNotificacoes.Enviar("Adicione seu script em Scripts/Personalizados/AutoFarm.lua", "Info")
+        if not Ok then warn("[AutoFarm] " .. tostring(Resultado)) end
+        return false
+    end
 
--- AUTO FARM GERAL: botão e página preparados para receber seu script.
-local BotaoAutoFarm = Instance.new("TextButton")
-BotaoAutoFarm.Name = "BotaoAutoFarmReservado"
-BotaoAutoFarm.Size = UDim2.new(0.72, 0, 0, 42)
-BotaoAutoFarm.Position = UDim2.new(0.14, 0, 0, 112)
-BotaoAutoFarm.BackgroundColor3 = Cores.RoxoNeon
-BotaoAutoFarm.TextColor3 = Color3.new(1, 1, 1)
-BotaoAutoFarm.Text = "AUTO FARM — ADICIONAR SCRIPT"
-BotaoAutoFarm.TextScaled = true
-BotaoAutoFarm.Font = Enum.Font.GothamBold
-BotaoAutoFarm.Parent = Paginas.AutoFarm
-Instance.new("UICorner", BotaoAutoFarm).CornerRadius = UDim.new(0, 7)
-local LimiteAutoFarm = Instance.new("UITextSizeConstraint")
-LimiteAutoFarm.MinTextSize = 9
-LimiteAutoFarm.MaxTextSize = 13
-LimiteAutoFarm.Parent = BotaoAutoFarm
-BotaoAutoFarm.Activated:Connect(function()
-    SistemaNotificacoes.Enviar("Auto Farm ainda sem script. Adicione seu código em Scripts/Personalizados/AutoFarm.lua", "Info")
+    pcall(AutoFarm.Parar)
+    SistemaNotificacoes.Enviar("Auto Farm desligado", "Info")
 end)
 
 -- MINIMIZAR E ANIMAÇÃO
