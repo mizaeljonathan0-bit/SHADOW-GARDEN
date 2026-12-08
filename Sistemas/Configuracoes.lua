@@ -90,24 +90,19 @@ function Configuracoes.Criar(Pagina, Cores, Janela)
 
         if Tela.X < 800 then
             if Nome == "Grande" then
-                FatorLargura, FatorAltura = 0.94, 0.78
+                FatorLargura, FatorAltura = 0.96, 0.82
             elseif Nome == "Médio" then
-                FatorLargura, FatorAltura = 0.82, 0.68
+                FatorLargura, FatorAltura = 0.88, 0.74
             else
-                FatorLargura, FatorAltura = 0.70, 0.58
+                FatorLargura, FatorAltura = 0.78, 0.66
             end
         else
             if Nome == "Grande" then
-                Janela.Size = UDim2.fromOffset(
-                    math.floor(math.min(Tela.X * 0.519, 900)),
-                    math.floor(math.min(Tela.Y * 0.621, 600))
-                )
-                TamanhoAtual = Nome
-                return
+                FatorLargura, FatorAltura = math.min(0.58, 900 / Tela.X), math.min(0.70, 620 / Tela.Y)
             elseif Nome == "Médio" then
-                FatorLargura, FatorAltura = 0.43, 0.52
+                FatorLargura, FatorAltura = 0.48, 0.58
             else
-                FatorLargura, FatorAltura = 0.34, 0.42
+                FatorLargura, FatorAltura = 0.40, 0.48
             end
         end
 
@@ -135,8 +130,12 @@ function Configuracoes.Criar(Pagina, Cores, Janela)
         Botao.BackgroundColor3 = Nome == TamanhoAtual and Cores.RoxoNeon or Cores.FundoPainel
         Botao.Text = Nome
         Botao.TextColor3 = Cores.TextoPrincipal
-        Botao.TextSize = 12
+        Botao.TextScaled = true
         Botao.Font = Enum.Font.GothamBold
+        local LimiteTexto = Instance.new("UITextSizeConstraint")
+        LimiteTexto.MinTextSize = 9
+        LimiteTexto.MaxTextSize = 13
+        LimiteTexto.Parent = Botao
         Botao.AutoButtonColor = true
         Botao.Parent = BotoesTamanho
         Instance.new("UICorner", Botao).CornerRadius = UDim.new(0, 7)
