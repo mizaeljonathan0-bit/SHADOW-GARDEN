@@ -206,41 +206,29 @@ local SistemaMinimizar = Minimizar.Criar(
     Cores
 )
 
--- ⭐ AUTO MATERIAL + FARMADOR (FIAÇÃO)
-AutoMaterial.Iniciar(SistemaMateriais, function(NomeMaterial)
-    Farmador.Farmar(NomeMaterial)
-end)
+-- ⭐ BOTÃO DE LIGAR/DESLIGAR NA TELA (Para Celular)
+local BotaoAuto = Instance.new("TextButton")
+BotaoAuto.Name = "BotaoLigarAuto"
+BotaoAuto.Size = UDim2.fromOffset(200, 40)
+BotaoAuto.Position = UDim2.new(0, 10, 0, 220) -- Fica logo abaixo do seletor
+BotaoAuto.BackgroundColor3 = Cores.RoxoNeon
+BotaoAuto.TextColor3 = Color3.new(1, 1, 1)
+BotaoAuto.TextSize = 14
+BotaoAuto.Font = Enum.Font.GothamBold
+BotaoAuto.Text = "LIGAR AUTO FARM"
+BotaoAuto.Parent = Paginas.Farm
 
-AutoMaterial.Configurar({ IntervaloAcao = 1.5 })
-
-local UIS = game:GetService("UserInputService")
-UIS.InputBegan:Connect(function(Inp, Proc)
-    if Proc then return end
-    if Inp.KeyCode == Enum.KeyCode.M then
-        AutoMaterial.Alternar()
-    end
-    if Inp.KeyCode == Enum.KeyCode.P then
-        AutoMaterial.Desativar()
-        Farmador.Parar()
-    end
-end)
-
--- ⭐ AUTO MATERIAL + FARMADOR (FIAÇÃO)
-AutoMaterial.Iniciar(SistemaMateriais, function(NomeMaterial)
-    Farmador.Farmar(NomeMaterial)
-end)
-
-AutoMaterial.Configurar({ IntervaloAcao = 1.5 })
-
-local UIS = game:GetService("UserInputService")
-UIS.InputBegan:Connect(function(Inp, Proc)
-    if Proc then return end
-    if Inp.KeyCode == Enum.KeyCode.M then
-        AutoMaterial.Alternar()
-    end
-    if Inp.KeyCode == Enum.KeyCode.P then
-        AutoMaterial.Desativar()
-        Farmador.Parar()
+-- Função que muda a cor e o texto quando clica
+BotaoAuto.Activated:Connect(function()
+    AutoMaterial.Alternar()
+    
+    if AutoMaterial.EstaAtivo() then
+        BotaoAuto.Text = "DESLIGAR AUTO FARM"
+        BotaoAuto.BackgroundColor3 = Color3.fromRGB(200, 50, 50) -- Vermelho
+    else
+        BotaoAuto.Text = "LIGAR AUTO FARM"
+        BotaoAuto.BackgroundColor3 = Cores.RoxoNeon -- Roxo normal
+        Farmador.Parar() -- Garante que para de voar se desligar
     end
 end)
 
