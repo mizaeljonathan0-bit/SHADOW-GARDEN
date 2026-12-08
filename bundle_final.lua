@@ -325,28 +325,28 @@ return (function(oldRequire, ...)
         local PlayerGui = Player:WaitForChild("PlayerGui")
 
         -- CONFIGURAÇÕES
-        local Cores = require("Config/Cores")
+        local Cores = require(script.Parent.Config.Cores)
 
         -- INTERFACE
-        local Painel = require("Panels/Estrutura/Painel")
-        local Sidebar = require("Panels/Estrutura/Sidebar")
-        local CriadorBotoes = require("Panels/Componentes/Botoes")
-        local Minimizar = require("Panels/Estrutura/Minimizar")
-        local SeletorMateriais = require("Panels/Componentes/SeletorMateriais")
-        local SeletorIlhas = require("Panels/Componentes/SeletorIlhas")
+        local Painel = require(script.Parent.Panels.Estrutura.Painel)
+        local Sidebar = require(script.Parent.Panels.Estrutura.Sidebar)
+        local CriadorBotoes = require(script.Parent.Panels.Componentes.Botoes)
+        local Minimizar = require(script.Parent.Panels.Estrutura.Minimizar)
+        local SeletorMateriais = require(script.Parent.Panels.Componentes.SeletorMateriais)
+        local SeletorIlhas = require(script.Parent.Panels.Componentes.SeletorIlhas)
 
         -- AUTOMAÇÃO
-        local Farmador = require("Scripts/Automacao/Farmador")
-        local AutoMaterial = require("Scripts/Automacao/AutoMaterial")
+        local Farmador = require(script.Parent.Scripts.Automacao.Farmador)
+        local AutoMaterial = require(script.Parent.Scripts.Automacao.AutoMaterial)
 
         -- SISTEMAS
-        local Navegacao = require("Sistemas/Navegacao")
-        local Configuracoes = require("Sistemas/Configuracoes")
-        local Notificacoes = require("Sistemas/Notificacoes")
+        local Navegacao = require(script.Parent.Sistemas.Navegacao)
+        local Configuracoes = require(script.Parent.Sistemas.Configuracoes)
+        local Notificacoes = require(script.Parent.Sistemas.Notificacoes)
 
         -- ANIMAÇÕES
-        local Entrada = require("Animacoes/Entrada")
-        local Transicoes = require("Animacoes/Transicoes")
+        local Entrada = require(script.Parent.Animacoes.Entrada)
+        local Transicoes = require(script.Parent.Animacoes.Transicoes)
 
         -- CRIAR PAINEL
         local Interface = Painel.Criar(PlayerGui, Cores)
@@ -370,7 +370,11 @@ return (function(oldRequire, ...)
             TextoTitulo.BackgroundTransparency = 1
             TextoTitulo.Text = Titulo
             TextoTitulo.TextColor3 = Cores.Lavanda
-            TextoTitulo.TextSize = 20
+            TextoTitulo.TextScaled = true
+            local LimiteTitulo = Instance.new("UITextSizeConstraint")
+            LimiteTitulo.MinTextSize = 13
+            LimiteTitulo.MaxTextSize = 20
+            LimiteTitulo.Parent = TextoTitulo
             TextoTitulo.Font = Enum.Font.GothamBold
             TextoTitulo.TextXAlignment = Enum.TextXAlignment.Left
             TextoTitulo.Parent = Pagina
@@ -381,7 +385,11 @@ return (function(oldRequire, ...)
             TextoDescricao.BackgroundTransparency = 1
             TextoDescricao.Text = Descricao
             TextoDescricao.TextColor3 = Cores.TextoSecundario
-            TextoDescricao.TextSize = 12
+            TextoDescricao.TextScaled = true
+            local LimiteDescricao = Instance.new("UITextSizeConstraint")
+            LimiteDescricao.MinTextSize = 9
+            LimiteDescricao.MaxTextSize = 12
+            LimiteDescricao.Parent = TextoDescricao
             TextoDescricao.Font = Enum.Font.Gotham
             TextoDescricao.TextWrapped = true
             TextoDescricao.TextXAlignment = Enum.TextXAlignment.Left
@@ -456,8 +464,13 @@ return (function(oldRequire, ...)
 
         -- Botão de Ligar Auto
         local BotaoAuto = Instance.new("TextButton")
-        BotaoAuto.Size = UDim2.fromOffset(180, 40)
+        BotaoAuto.Size = UDim2.new(0.68, 0, 0, 40)
         BotaoAuto.Position = UDim2.new(0, 10, 0, 240) -- Fica abaixo do seletor
+        BotaoAuto.TextScaled = true
+        local LimiteBotaoAuto = Instance.new("UITextSizeConstraint")
+        LimiteBotaoAuto.MinTextSize = 10
+        LimiteBotaoAuto.MaxTextSize = 14
+        LimiteBotaoAuto.Parent = BotaoAuto
         BotaoAuto.BackgroundColor3 = Cores.RoxoNeon
         BotaoAuto.TextColor3 = Color3.new(1, 1, 1)
         BotaoAuto.TextSize = 14
@@ -468,8 +481,13 @@ return (function(oldRequire, ...)
 
         -- Botão X de Emergência
         local BotaoX = Instance.new("TextButton")
-        BotaoX.Size = UDim2.fromOffset(40, 40)
-        BotaoX.Position = UDim2.new(0, 200, 0, 240)
+        BotaoX.Size = UDim2.new(0.16, 0, 0, 40)
+        BotaoX.Position = UDim2.new(0.72, 0, 0, 240)
+        BotaoX.TextScaled = true
+        local LimiteBotaoX = Instance.new("UITextSizeConstraint")
+        LimiteBotaoX.MinTextSize = 11
+        LimiteBotaoX.MaxTextSize = 16
+        LimiteBotaoX.Parent = BotaoX
         BotaoX.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
         BotaoX.TextColor3 = Color3.new(1, 1, 1)
         BotaoX.TextSize = 16
@@ -514,23 +532,14 @@ return (function(oldRequire, ...)
     value = nil,
     load = function()
       return (function(...)
-
         local Botoes = {}
 
         function Botoes.Criar(Lista, Cores, Categorias, Callback)
-
-            local Sistema = {}
-
-            Sistema.Botoes = {}
-            Sistema.Selecionado = nil
-
+            local Sistema = {Botoes = {}, Selecionado = nil}
             local CorNormal = Color3.fromRGB(23, 18, 31)
             local CorSelecionada = Color3.fromRGB(91, 33, 182)
 
-            -- CRIAR BOTÕES
-
             for Ordem, Nome in ipairs(Categorias) do
-
                 local Botao = Instance.new("TextButton")
                 Botao.Name = Nome .. "Button"
                 Botao.Size = UDim2.new(1, 0, 0, 36)
@@ -538,70 +547,50 @@ return (function(oldRequire, ...)
                 Botao.BorderSizePixel = 0
                 Botao.Text = Nome
                 Botao.TextColor3 = Cores.Lavanda
-                Botao.TextSize = 12
+                Botao.TextScaled = true
                 Botao.Font = Enum.Font.GothamMedium
                 Botao.LayoutOrder = Ordem
                 Botao.AutoButtonColor = false
                 Botao.Parent = Lista
 
-                -- CANTOS
+                local Limite = Instance.new("UITextSizeConstraint")
+                Limite.MinTextSize = 9
+                Limite.MaxTextSize = 13
+                Limite.Parent = Botao
 
-                local Cantos = Instance.new("UICorner")
-                Cantos.CornerRadius = UDim.new(0, 6)
-                Cantos.Parent = Botao
+                Instance.new("UICorner", Botao).CornerRadius = UDim.new(0, 6)
 
-                -- EFEITO DE HOVER
+                local function AtualizarAltura()
+                    local escala = math.clamp(Lista.AbsoluteSize.X / 143, 0.72, 1.12)
+                    Botao.Size = UDim2.new(1, 0, 0, math.floor(36 * escala))
+                end
+                Lista:GetPropertyChangedSignal("AbsoluteSize"):Connect(AtualizarAltura)
+                AtualizarAltura()
 
                 Botao.MouseEnter:Connect(function()
-                    if Sistema.Selecionado ~= Nome then
-                        Botao.BackgroundColor3 = Color3.fromRGB(40, 28, 55)
-                    end
+                    if Sistema.Selecionado ~= Nome then Botao.BackgroundColor3 = Color3.fromRGB(40, 28, 55) end
                 end)
-
                 Botao.MouseLeave:Connect(function()
-                    if Sistema.Selecionado ~= Nome then
-                        Botao.BackgroundColor3 = CorNormal
-                    end
+                    if Sistema.Selecionado ~= Nome then Botao.BackgroundColor3 = CorNormal end
                 end)
-
-                -- CLIQUE
-
                 Botao.Activated:Connect(function()
                     Sistema.Selecionar(Nome)
-
-                    if Callback then
-                        Callback(Nome)
-                    end
+                    if Callback then Callback(Nome) end
                 end)
-
                 Sistema.Botoes[Nome] = Botao
             end
 
-            -- SELECIONAR CATEGORIA
-
             function Sistema.Selecionar(Nome)
-
-                if not Sistema.Botoes[Nome] then
-                    return
-                end
-
+                if not Sistema.Botoes[Nome] then return end
                 Sistema.Selecionado = Nome
-
                 for NomeBotao, Botao in pairs(Sistema.Botoes) do
-
-                    if NomeBotao == Nome then
-                        Botao.BackgroundColor3 = CorSelecionada
-                    else
-                        Botao.BackgroundColor3 = CorNormal
-                    end
+                    Botao.BackgroundColor3 = NomeBotao == Nome and CorSelecionada or CorNormal
                 end
             end
-
             return Sistema
         end
 
         return Botoes
-
       end)(unpack(_vararg))
     end,
   }
@@ -947,7 +936,7 @@ return (function(oldRequire, ...)
 
             local Painel = Instance.new("Frame")
             Painel.Name = "PainelTeleporte"
-            Painel.Size = UDim2.fromOffset(260, 150)
+            Painel.Size = UDim2.new(1, -20, 0, 150)
             Painel.Position = UDim2.fromOffset(10, 110)
             Painel.BackgroundColor3 = Cores.FundoSecundario
             Painel.BorderSizePixel = 0
@@ -981,7 +970,11 @@ return (function(oldRequire, ...)
             BotaoIlha.BorderSizePixel = 0
             BotaoIlha.Text = "Escolher ilha     ▼"
             BotaoIlha.TextColor3 = Cores.TextoPrincipal
-            BotaoIlha.TextSize = 12
+            BotaoIlha.TextScaled = true
+            local LimiteTextoIlha = Instance.new("UITextSizeConstraint")
+            LimiteTextoIlha.MinTextSize = 9
+            LimiteTextoIlha.MaxTextSize = 12
+            LimiteTextoIlha.Parent = BotaoIlha
             BotaoIlha.Font = Enum.Font.GothamMedium
             BotaoIlha.Parent = Painel
 
@@ -1078,7 +1071,7 @@ return (function(oldRequire, ...)
 
                     ListaAberta = false
                     Lista.Visible = false
-                    Painel.Size = UDim2.fromOffset(260, 150)
+                    Painel.Size = UDim2.new(1, -20, 0, 150)
 
                     if CallbackSelecao then
                         CallbackSelecao(Nome)
@@ -1099,10 +1092,10 @@ return (function(oldRequire, ...)
                 Lista.Visible = ListaAberta
 
                 if ListaAberta then
-                    Painel.Size = UDim2.fromOffset(260, 260)
+                    Painel.Size = UDim2.new(1, -20, 0, 260)
                     BotaoIlha.Text = "Escolher ilha     ▲"
                 else
-                    Painel.Size = UDim2.fromOffset(260, 150)
+                    Painel.Size = UDim2.new(1, -20, 0, 150)
                     BotaoIlha.Text =
                         (Sistema.IlhaSelecionada or "Escolher ilha") .. "     ▼"
                 end
@@ -1187,7 +1180,7 @@ return (function(oldRequire, ...)
             -- =========================================================
             local Painel = Instance.new("Frame")
             Painel.Name                   = "PainelMateriais"
-            Painel.Size                   = UDim2.fromOffset(260, 100)
+            Painel.Size                   = UDim2.new(1, -20, 0, 100)
             Painel.Position               = UDim2.new(0, 10, 0, 110)
             Painel.BackgroundColor3       = Cores.FundoSecundario
             Painel.BorderSizePixel        = 0
@@ -1216,7 +1209,11 @@ return (function(oldRequire, ...)
             Botao.BackgroundColor3  = Color3.fromRGB(32, 24, 43)
             Botao.BorderSizePixel   = 0
             Botao.TextColor3        = Cores.TextoPrincipal
-            Botao.TextSize          = 12
+            Botao.TextScaled         = true
+            local LimiteTextoBotao = Instance.new("UITextSizeConstraint")
+            LimiteTextoBotao.MinTextSize = 9
+            LimiteTextoBotao.MaxTextSize = 12
+            LimiteTextoBotao.Parent = Botao
             Botao.Font              = Enum.Font.GothamMedium
             Botao.Text              = "Selecionar material     ▼"
             Botao.Parent            = Painel
@@ -1267,7 +1264,7 @@ return (function(oldRequire, ...)
 
                 Sistema.Aberta = false
                 Lista.Visible  = false
-                Painel.Size    = UDim2.fromOffset(260, 100)
+                Painel.Size    = UDim2.new(1, -20, 0, 100)
                 AtualizarTextoBotao()
 
                 if Sistema.Callback then
@@ -1308,8 +1305,8 @@ return (function(oldRequire, ...)
                 Lista.Visible  = Sistema.Aberta
 
                 Painel.Size = Sistema.Aberta
-                    and UDim2.fromOffset(260, 215)
-                    or  UDim2.fromOffset(260, 100)
+                    and UDim2.new(1, -20, 0, 215)
+                    or  UDim2.new(1, -20, 0, 100)
 
                 AtualizarTextoBotao()
             end)
@@ -1487,7 +1484,6 @@ return (function(oldRequire, ...)
         local Painel = {}
 
         function Painel.Criar(PlayerGui, Cores)
-
             local UserInputService = game:GetService("UserInputService")
 
             local ScreenGui = Instance.new("ScreenGui")
@@ -1505,52 +1501,43 @@ return (function(oldRequire, ...)
             Janela.ClipsDescendants = true
             Janela.Parent = ScreenGui
 
-            local Cantos = Instance.new("UICorner")
-            Cantos.CornerRadius = UDim.new(0, 10)
-            Cantos.Parent = Janela
-
-            local Borda = Instance.new("UIStroke")
+            Instance.new("UICorner", Janela).CornerRadius = UDim.new(0, 10)
+            local Borda = Instance.new("UIStroke", Janela)
             Borda.Name = "BordaNeon"
             Borda.Color = Cores.RoxoNeon
             Borda.Thickness = 1.5
-            Borda.Parent = Janela
 
-            -- TAMANHO GRANDE PADRÃO, RESPONSIVO.
-
-            local Camera = workspace.CurrentCamera
-
+            -- Layout proporcional: sidebar, cabeçalho e conteúdo acompanham a janela.
             local function AtualizarTamanho()
-                Camera = workspace.CurrentCamera
+                local Camera = workspace.CurrentCamera
                 if not Camera then return end
-
                 local Tela = Camera.ViewportSize
-                local Largura
-                local Altura
+                local largura, altura
 
                 if Tela.X < 800 then
-                    Largura = Tela.X * 0.94
-                    Altura = Tela.Y * 0.78
+                    largura = Tela.X * 0.96
+                    altura = Tela.Y * 0.82
                 else
-                    Largura = math.min(Tela.X * 0.519, 900)
-                    Altura = math.min(Tela.Y * 0.621, 600)
+                    largura = math.min(Tela.X * 0.52, 900)
+                    altura = math.min(Tela.Y * 0.66, 620)
                 end
 
-                Janela.Size = UDim2.fromOffset(math.floor(Largura), math.floor(Altura))
-                Janela.Position = UDim2.fromScale(0.5, 0.5)
+                Janela.Size = UDim2.fromOffset(math.floor(largura), math.floor(altura))
+                if Janela.AnchorPoint == Vector2.new(0.5, 0.5) then
+                    Janela.Position = UDim2.fromScale(0.5, 0.5)
+                end
             end
 
             AtualizarTamanho()
-
+            local Camera = workspace.CurrentCamera
             if Camera then
                 Camera:GetPropertyChangedSignal("ViewportSize"):Connect(AtualizarTamanho)
             end
 
-            -- CABEÇALHO
-
             local Cabecalho = Instance.new("Frame")
             Cabecalho.Name = "Cabecalho"
-            Cabecalho.Size = UDim2.new(1, -155, 0, 50)
-            Cabecalho.Position = UDim2.new(0, 155, 0, 0)
+            Cabecalho.Size = UDim2.new(0.77, 0, 0, 48)
+            Cabecalho.Position = UDim2.new(0.23, 0, 0, 0)
             Cabecalho.BackgroundTransparency = 1
             Cabecalho.BorderSizePixel = 0
             Cabecalho.Active = true
@@ -1558,16 +1545,19 @@ return (function(oldRequire, ...)
 
             local Titulo = Instance.new("TextLabel")
             Titulo.Name = "Titulo"
-            Titulo.Size = UDim2.new(1, -20, 1, 0)
-            Titulo.Position = UDim2.new(0, 10, 0, 0)
+            Titulo.Size = UDim2.new(1, -58, 1, 0)
+            Titulo.Position = UDim2.fromOffset(8, 0)
             Titulo.BackgroundTransparency = 1
             Titulo.Text = "THE EMINENCE"
             Titulo.TextColor3 = Cores.Lavanda
-            Titulo.TextSize = 22
+            Titulo.TextScaled = true
             Titulo.Font = Enum.Font.GothamBold
-            Titulo.TextXAlignment = Enum.TextXAlignment.Center
-            Titulo.Active = false
             Titulo.Parent = Cabecalho
+
+            local LimiteTitulo = Instance.new("UITextSizeConstraint")
+            LimiteTitulo.MinTextSize = 13
+            LimiteTitulo.MaxTextSize = 22
+            LimiteTitulo.Parent = Titulo
 
             local Linha = Instance.new("Frame")
             Linha.Name = "LinhaCabecalho"
@@ -1576,16 +1566,9 @@ return (function(oldRequire, ...)
             Linha.BackgroundColor3 = Cores.RoxoEscuro
             Linha.BackgroundTransparency = 0.25
             Linha.BorderSizePixel = 0
-            Linha.Active = false
             Linha.Parent = Cabecalho
 
-            -- ARRASTAR O PAINEL PELA BARRA SUPERIOR (TOQUE E MOUSE).
-
-            local Arrastando = false
-            local EntradaAtiva
-            local PosicaoInicial
-            local MovimentoInicial
-
+            local Arrastando, EntradaAtiva, PosicaoInicial, MovimentoInicial = false, nil, nil, nil
             Cabecalho.InputBegan:Connect(function(Input)
                 if Input.UserInputType == Enum.UserInputType.MouseButton1
                 or Input.UserInputType == Enum.UserInputType.Touch then
@@ -1593,55 +1576,34 @@ return (function(oldRequire, ...)
                     EntradaAtiva = Input
                     MovimentoInicial = Input.Position
                     PosicaoInicial = Janela.AbsolutePosition
+                    Janela.AnchorPoint = Vector2.new(0, 0)
                 end
             end)
 
             UserInputService.InputChanged:Connect(function(Input)
                 if not Arrastando or not MovimentoInicial then return end
-
-                local MovimentoValido =
-                    Input.UserInputType == Enum.UserInputType.MouseMovement
-                    or Input.UserInputType == Enum.UserInputType.Touch
-
-                if MovimentoValido then
-                    local Delta = Input.Position - MovimentoInicial
-                    local CameraAtual = workspace.CurrentCamera
-                    if not CameraAtual then return end
-
-                    local Tela = CameraAtual.ViewportSize
-                    local Tamanho = Janela.AbsoluteSize
-                    local X = math.clamp(
-                        PosicaoInicial.X + Delta.X,
-                        0,
-                        math.max(0, Tela.X - Tamanho.X)
-                    )
-                    local Y = math.clamp(
-                        PosicaoInicial.Y + Delta.Y,
-                        0,
-                        math.max(0, Tela.Y - Tamanho.Y)
-                    )
-
-                    Janela.AnchorPoint = Vector2.new(0, 0)
-                    Janela.Position = UDim2.fromOffset(X, Y)
-                end
+                if Input.UserInputType ~= Enum.UserInputType.MouseMovement
+                and Input.UserInputType ~= Enum.UserInputType.Touch then return end
+                local Delta = Input.Position - MovimentoInicial
+                local CameraAtual = workspace.CurrentCamera
+                if not CameraAtual then return end
+                local Tela = CameraAtual.ViewportSize
+                local Tamanho = Janela.AbsoluteSize
+                local X = math.clamp(PosicaoInicial.X + Delta.X, 0, math.max(0, Tela.X - Tamanho.X))
+                local Y = math.clamp(PosicaoInicial.Y + Delta.Y, 0, math.max(0, Tela.Y - Tamanho.Y))
+                Janela.Position = UDim2.fromOffset(X, Y)
             end)
 
             UserInputService.InputEnded:Connect(function(Input)
-                if Arrastando and (
-                    Input == EntradaAtiva
-                    or Input.UserInputType == Enum.UserInputType.MouseButton1
-                ) then
-                    Arrastando = false
-                    EntradaAtiva = nil
-                    MovimentoInicial = nil
-                    PosicaoInicial = nil
+                if Arrastando and (Input == EntradaAtiva or Input.UserInputType == Enum.UserInputType.MouseButton1) then
+                    Arrastando, EntradaAtiva, MovimentoInicial, PosicaoInicial = false, nil, nil, nil
                 end
             end)
 
             local Conteudo = Instance.new("Frame")
             Conteudo.Name = "Conteudo"
-            Conteudo.Size = UDim2.new(1, -175, 1, -55)
-            Conteudo.Position = UDim2.new(0, 165, 0, 50)
+            Conteudo.Size = UDim2.new(0.75, -8, 1, -58)
+            Conteudo.Position = UDim2.new(0.24, 4, 0, 52)
             Conteudo.BackgroundTransparency = 1
             Conteudo.BorderSizePixel = 0
             Conteudo.ClipsDescendants = true
@@ -1652,12 +1614,10 @@ return (function(oldRequire, ...)
             Painel.Cabecalho = Cabecalho
             Painel.Titulo = Titulo
             Painel.Conteudo = Conteudo
-
             return Painel
         end
 
         return Painel
-
       end)(unpack(_vararg))
     end,
   }
@@ -1667,67 +1627,58 @@ return (function(oldRequire, ...)
     value = nil,
     load = function()
       return (function(...)
-        
         local Sidebar = {}
-        
+
         function Sidebar.Criar(Painel, Cores)
-        
-            -- BARRA LATERAL
-        
             local Barra = Instance.new("Frame")
             Barra.Name = "Sidebar"
-            Barra.Size = UDim2.new(0, 155, 1, 0)
+            Barra.Size = UDim2.new(0.23, 0, 1, 0)
             Barra.Position = UDim2.new(0, 0, 0, 0)
             Barra.BackgroundColor3 = Color3.fromRGB(17, 16, 22)
             Barra.BorderSizePixel = 0
             Barra.ClipsDescendants = true
             Barra.Parent = Painel
-        
-            local Cantos = Instance.new("UICorner")
-            Cantos.CornerRadius = UDim.new(0, 10)
-            Cantos.Parent = Barra
-        
-            -- IMAGEM
-        
+            Instance.new("UICorner", Barra).CornerRadius = UDim.new(0, 10)
+
             local Imagem = Instance.new("ImageLabel")
             Imagem.Name = "ImagemLogo"
-            Imagem.Size = UDim2.fromOffset(75, 75)
-            Imagem.Position = UDim2.new(0.5, -37.5, 0, 15)
+            Imagem.Size = UDim2.new(0.48, 0, 0, 0)
+            Imagem.Position = UDim2.new(0.26, 0, 0, 12)
             Imagem.BackgroundTransparency = 1
             Imagem.Image = "rbxassetid://16372539870"
             Imagem.ScaleType = Enum.ScaleType.Fit
             Imagem.Parent = Barra
-        
-            -- NOME
-        
+            local Proporcao = Instance.new("UIAspectRatioConstraint")
+            Proporcao.AspectRatio = 1
+            Proporcao.Parent = Imagem
+
             local Nome = Instance.new("TextLabel")
             Nome.Name = "NomeLogo"
-            Nome.Size = UDim2.new(1, -10, 0, 30)
-            Nome.Position = UDim2.new(0, 5, 0, 95)
+            Nome.Size = UDim2.new(1, -8, 0, 26)
+            Nome.Position = UDim2.new(0, 4, 0, 0.0)
             Nome.BackgroundTransparency = 1
             Nome.Text = "SHADOW GARDEN"
             Nome.TextColor3 = Cores.Lavanda
-            Nome.TextSize = 13
+            Nome.TextScaled = true
             Nome.Font = Enum.Font.GothamBold
-            Nome.TextXAlignment = Enum.TextXAlignment.Center
             Nome.Parent = Barra
-        
-            -- LINHA DIVISORIA
-        
+            local LimiteNome = Instance.new("UITextSizeConstraint")
+            LimiteNome.MinTextSize = 8
+            LimiteNome.MaxTextSize = 13
+            LimiteNome.Parent = Nome
+
             local Separador = Instance.new("Frame")
             Separador.Name = "Separador"
             Separador.Size = UDim2.new(0.8, 0, 0, 1)
-            Separador.Position = UDim2.new(0.1, 0, 0, 135)
+            Separador.Position = UDim2.new(0.1, 0, 0, 0)
             Separador.BackgroundColor3 = Cores.RoxoEscuro
             Separador.BorderSizePixel = 0
             Separador.Parent = Barra
-        
-            -- AREA DAS CATEGORIAS
-        
+
             local Lista = Instance.new("ScrollingFrame")
             Lista.Name = "ListaCategorias"
-            Lista.Size = UDim2.new(1, -12, 1, -145)
-            Lista.Position = UDim2.new(0, 6, 0, 140)
+            Lista.Size = UDim2.new(1, -10, 1, -8)
+            Lista.Position = UDim2.new(0, 5, 0, 4)
             Lista.BackgroundTransparency = 1
             Lista.BorderSizePixel = 0
             Lista.ScrollingDirection = Enum.ScrollingDirection.Y
@@ -1736,25 +1687,31 @@ return (function(oldRequire, ...)
             Lista.AutomaticCanvasSize = Enum.AutomaticSize.Y
             Lista.CanvasSize = UDim2.new(0, 0, 0, 0)
             Lista.Parent = Barra
-        
-            local Layout = Instance.new("UIListLayout")
-            Layout.Name = "OrganizadorCategorias"
-            Layout.Padding = UDim.new(0, 6)
-            Layout.SortOrder = Enum.SortOrder.LayoutOrder
-            Layout.Parent = Lista
-        
-            -- REFERENCIAS
-        
+
+            -- O topo da lista acompanha o espaço usado pela identidade visual.
+            local function AtualizarSidebar()
+                local largura = Barra.AbsoluteSize.X
+                local escala = math.clamp(largura / 155, 0.72, 1.25)
+                local lado = math.floor(largura * 0.48)
+                Imagem.Size = UDim2.fromOffset(lado, lado)
+                Imagem.Position = UDim2.new(0.5, -lado / 2, 0, math.floor(12 * escala))
+                Nome.Position = UDim2.new(0, 4, 0, math.floor((12 + lado + 5) * escala))
+                Nome.Size = UDim2.new(1, -8, 0, math.floor(25 * escala))
+                Separador.Position = UDim2.new(0.1, 0, 0, math.floor((42 + lado) * escala))
+                Lista.Position = UDim2.new(0, 5, 0, math.floor((48 + lado) * escala))
+                Lista.Size = UDim2.new(1, -10, 1, -math.floor((54 + lado) * escala))
+            end
+            Barra:GetPropertyChangedSignal("AbsoluteSize"):Connect(AtualizarSidebar)
+            AtualizarSidebar()
+
             Sidebar.Barra = Barra
             Sidebar.Imagem = Imagem
             Sidebar.Nome = Nome
             Sidebar.Lista = Lista
-        
             return Sidebar
         end
-        
-        return Sidebar
 
+        return Sidebar
       end)(unpack(_vararg))
     end,
   }
@@ -2253,24 +2210,19 @@ return (function(oldRequire, ...)
 
                 if Tela.X < 800 then
                     if Nome == "Grande" then
-                        FatorLargura, FatorAltura = 0.94, 0.78
+                        FatorLargura, FatorAltura = 0.96, 0.82
                     elseif Nome == "Médio" then
-                        FatorLargura, FatorAltura = 0.82, 0.68
+                        FatorLargura, FatorAltura = 0.88, 0.74
                     else
-                        FatorLargura, FatorAltura = 0.70, 0.58
+                        FatorLargura, FatorAltura = 0.78, 0.66
                     end
                 else
                     if Nome == "Grande" then
-                        Janela.Size = UDim2.fromOffset(
-                            math.floor(math.min(Tela.X * 0.519, 900)),
-                            math.floor(math.min(Tela.Y * 0.621, 600))
-                        )
-                        TamanhoAtual = Nome
-                        return
+                        FatorLargura, FatorAltura = math.min(0.58, 900 / Tela.X), math.min(0.70, 620 / Tela.Y)
                     elseif Nome == "Médio" then
-                        FatorLargura, FatorAltura = 0.43, 0.52
+                        FatorLargura, FatorAltura = 0.48, 0.58
                     else
-                        FatorLargura, FatorAltura = 0.34, 0.42
+                        FatorLargura, FatorAltura = 0.40, 0.48
                     end
                 end
 
@@ -2298,8 +2250,12 @@ return (function(oldRequire, ...)
                 Botao.BackgroundColor3 = Nome == TamanhoAtual and Cores.RoxoNeon or Cores.FundoPainel
                 Botao.Text = Nome
                 Botao.TextColor3 = Cores.TextoPrincipal
-                Botao.TextSize = 12
+                Botao.TextScaled = true
                 Botao.Font = Enum.Font.GothamBold
+                local LimiteTexto = Instance.new("UITextSizeConstraint")
+                LimiteTexto.MinTextSize = 9
+                LimiteTexto.MaxTextSize = 13
+                LimiteTexto.Parent = Botao
                 Botao.AutoButtonColor = true
                 Botao.Parent = BotoesTamanho
                 Instance.new("UICorner", Botao).CornerRadius = UDim.new(0, 7)
@@ -2386,6 +2342,7 @@ return (function(oldRequire, ...)
 
             Sistema.Categorias = {
                 "Inicio",
+                "Farm",
                 "Combate",
                 "Inventario",
                 "Missoes",
