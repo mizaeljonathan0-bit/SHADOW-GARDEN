@@ -1,4 +1,3 @@
-
 local Navegacao = {}
 
 function Navegacao.Criar(Conteudo, Cores)
@@ -8,9 +7,20 @@ function Navegacao.Criar(Conteudo, Cores)
     Sistema.Paginas = {}
     Sistema.PaginaAtual = nil
 
-    -- CATEGORIAS DO PAINEL
+    -- CATEGORIAS VISÍVEIS NA BARRA LATERAL.
+    -- Farm e Teleporte ficam ocultos temporariamente;
+    -- suas páginas e módulos continuam preservados no projeto.
 
     Sistema.Categorias = {
+        "Inicio",
+        "Combate",
+        "Inventario",
+        "Missoes",
+        "Configuracoes"
+    }
+
+    -- TODAS AS PÁGINAS, INCLUSIVE AS TEMPORARIAMENTE OCULTAS.
+    Sistema.PaginasInternas = {
         "Inicio",
         "Farm",
         "Combate",
@@ -20,7 +30,7 @@ function Navegacao.Criar(Conteudo, Cores)
         "Configuracoes"
     }
 
-    -- CRIAR PAGINA
+    -- CRIAR PÁGINA
 
     function Sistema.CriarPagina(Nome)
 
@@ -43,7 +53,7 @@ function Navegacao.Criar(Conteudo, Cores)
         return Pagina
     end
 
-    -- TROCAR PAGINA
+    -- TROCAR PÁGINA
 
     function Sistema.TrocarPagina(Nome)
 
@@ -64,13 +74,14 @@ function Navegacao.Criar(Conteudo, Cores)
         return Pagina
     end
 
-    -- CRIAR TODAS AS PAGINAS
+    -- CRIAR TODAS AS PÁGINAS.
+    -- A barra lateral usa somente Sistema.Categorias.
 
-    for _, Nome in ipairs(Sistema.Categorias) do
+    for _, Nome in ipairs(Sistema.PaginasInternas) do
         Sistema.CriarPagina(Nome)
     end
 
-    -- PAGINA INICIAL
+    -- PÁGINA INICIAL
 
     Sistema.TrocarPagina("Inicio")
 
