@@ -1,34 +1,43 @@
 --[[
-    SHADOW GARDEN - ESPAÇO PARA SEU AUTO FARM
+    SHADOW GARDEN - SEU AUTO FARM PERSONALIZADO
 
-    Este arquivo é apenas um modelo vazio.
-    Nenhuma automação é executada por ele ainda.
+    COLOQUE SEU CÓDIGO DE AUTO FARM NESTE ARQUIVO.
+    Não cole o conteúdo do script fora deste módulo.
 
-    Quando você adicionar seu script, mantenha este formato de módulo:
-    
+    A interface chama:
+      AutoFarm.Iniciar() quando o interruptor é ligado.
+      AutoFarm.Parar() quando o interruptor é desligado.
+
+    Exemplo de estrutura:
+
     local AutoFarm = {}
+    local Ativo = false
 
     function AutoFarm.Iniciar()
-        -- Coloque aqui a inicialização do seu script.
+        Ativo = true
+        -- Inicie aqui o loop do seu Auto Farm.
+        return true
     end
 
     function AutoFarm.Parar()
-        -- Coloque aqui a rotina para parar o script.
+        Ativo = false
+        -- Encerre aqui o loop e restaure estados.
     end
 
     return AutoFarm
 
-    Depois será necessário conectar o módulo ao Main.lua.
+    Quando terminar, mantenha o "return AutoFarm" no final.
 ]]
 
 local AutoFarm = {}
 
 function AutoFarm.Iniciar()
-    warn("AutoFarm ainda não foi configurado.")
+    warn("[AutoFarm] Adicione seu script em Scripts/Personalizados/AutoFarm.lua")
+    return false -- mantém o interruptor desligado até existir uma automação real
 end
 
 function AutoFarm.Parar()
-    -- Adicione aqui a rotina de parada quando criar seu script.
+    -- Sua rotina de parada será adicionada junto com seu script.
 end
 
 return AutoFarm
