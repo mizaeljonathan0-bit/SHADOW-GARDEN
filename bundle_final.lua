@@ -405,6 +405,110 @@ return (function(oldRequire, ...)
     end,
   }
 
+  _modules['Interface/ControlesFarm.lua'] = {
+    cached = false,
+    value = nil,
+    load = function()
+      return (function(...)
+
+        local ControlesFarm = {}
+
+        function ControlesFarm.Criar(Pagina, Cores)
+
+            local Sistema = {
+                Estados = {}
+            }
+
+            local Painel = Instance.new("Frame")
+            Painel.Name = "ControlesFarm"
+            Painel.Size = UDim2.fromOffset(260, 112)
+            Painel.Position = UDim2.fromOffset(10, 340)
+            Painel.BackgroundColor3 = Cores.FundoSecundario
+            Painel.BorderSizePixel = 0
+            Painel.Parent = Pagina
+
+            local Canto = Instance.new("UICorner")
+            Canto.CornerRadius = UDim.new(0, 8)
+            Canto.Parent = Painel
+
+            local Borda = Instance.new("UIStroke")
+            Borda.Color = Cores.Borda
+            Borda.Thickness = 1
+            Borda.Parent = Painel
+
+            local function CriarInterruptor(Nome, Ordem)
+
+                Sistema.Estados[Nome] = false
+
+                local Linha = Instance.new("Frame")
+                Linha.Name = Nome
+                Linha.Size = UDim2.new(1, -16, 0, 42)
+                Linha.Position = UDim2.fromOffset(8, 8 + ((Ordem - 1) * 48))
+                Linha.BackgroundColor3 = Color3.fromRGB(29, 23, 38)
+                Linha.BorderSizePixel = 0
+                Linha.Parent = Painel
+
+                local CantoLinha = Instance.new("UICorner")
+                CantoLinha.CornerRadius = UDim.new(0, 6)
+                CantoLinha.Parent = Linha
+
+                local Texto = Instance.new("TextLabel")
+                Texto.Size = UDim2.new(1, -75, 1, 0)
+                Texto.Position = UDim2.fromOffset(10, 0)
+                Texto.BackgroundTransparency = 1
+                Texto.Text = Nome
+                Texto.TextColor3 = Cores.Lavanda
+                Texto.TextSize = 12
+                Texto.Font = Enum.Font.GothamSemibold
+                Texto.TextXAlignment = Enum.TextXAlignment.Left
+                Texto.Parent = Linha
+
+                local Botao = Instance.new("TextButton")
+                Botao.Size = UDim2.fromOffset(48, 25)
+                Botao.Position = UDim2.new(1, -58, 0.5, -12)
+                Botao.BackgroundColor3 = Color3.fromRGB(65, 65, 70)
+                Botao.BorderSizePixel = 0
+                Botao.Text = "OFF"
+                Botao.TextColor3 = Color3.new(1, 1, 1)
+                Botao.TextSize = 10
+                Botao.Font = Enum.Font.GothamBold
+                Botao.Parent = Linha
+
+                local CantoBotao = Instance.new("UICorner")
+                CantoBotao.CornerRadius = UDim.new(1, 0)
+                CantoBotao.Parent = Botao
+
+                Botao.Activated:Connect(function()
+
+                    Sistema.Estados[Nome] = not Sistema.Estados[Nome]
+
+                    if Sistema.Estados[Nome] then
+                        Botao.Text = "ON"
+                        Botao.BackgroundColor3 = Cores.RoxoNeon
+                    else
+                        Botao.Text = "OFF"
+                        Botao.BackgroundColor3 = Color3.fromRGB(65, 65, 70)
+                    end
+
+                    print(Nome, Sistema.Estados[Nome])
+
+                end)
+            end
+
+            CriarInterruptor("Farm Materiais", 1)
+            CriarInterruptor("Farm LV", 2)
+
+            Sistema.Painel = Painel
+
+            return Sistema
+        end
+
+        return ControlesFarm
+
+      end)(unpack(_vararg))
+    end,
+  }
+
   _modules['Interface/Dropdown.lua'] = {
     cached = false,
     value = nil,
@@ -596,6 +700,272 @@ return (function(oldRequire, ...)
         end
         
         return Dropdown
+
+      end)(unpack(_vararg))
+    end,
+  }
+
+  _modules['Interface/Farmador.lua'] = {
+    cached = false,
+    value = nil,
+    load = function()
+      return (function(...)
+        -- Farmador.lua
+        local Players           = game:GetService("Players")
+        local RunService        = game:GetService("RunService")
+        local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+        local MapaDrops = require(script.Parent.MapaDrops)
+
+        local LocalPlayer = Players.LocalPlayer
+        local Farmador = {}
+
+        -- =========================================================
+        -- CONFIG
+        -- =========================================================
+        local Config = {
+            VelocidadeVoo      = 80,
+            DistanciaAtaque    = 10,   -- para de voar e ataca
+            AlturaVoo          = 5,    -- voa a X studs acima do NPC
+            TempoMaxFarm       = 45,   -- desiste depois de X segundos perseguindo
+            IntervaloAtaque    = 0.3,  -- entre cada M1
+            DistanciaColeta    = 15,   -- raio pra pegar drops no chão
+            RaioProcuraNPC     = 500,  -- raio pra achar NPC no workspace
+        }
+
+        -- =========================================================
+        -- ESTADO DE VOO
+        -- =========================================================
+        local Voo = {
+            Ativo    = false,
+            BV       = nil,
+            BG       = nil,
+            Conexao  = nil,
+            AlvoPos  = nil,
+        }
+
+        -- =========================================================
+        -- 1️⃣ VOO
+        -- =========================================================
+        function Farmador.IniciarVoo()
+            if Voo.Ativo then return end
+            local char = LocalPlayer.Character
+            if not char then return end
+            local hrp = char:FindFirstChild("HumanoidRootPart")
+            if not hrp then return end
+
+            Voo.BV = Instance.new("BodyVelocity")
+            Voo.BV.MaxForce = Vector3.new(9e4, 9e4, 9e4)
+            Voo.BV.Velocity = Vector3.zero
+            Voo.BV.Parent   = hrp
+
+            Voo.BG = Instance.new("BodyGyro")
+            Voo.BG.MaxTorque = Vector3.new(9e4, 9e4, 9e4)
+            Voo.BG.P        = 9e4
+            Voo.BG.CFrame   = hrp.CFrame
+            Voo.BG.Parent   = hrp
+
+            Voo.Ativo   = true
+            Voo.AlvoPos = nil
+
+            Voo.Conexao = RunService.RenderStepped:Connect(function()
+                if not Voo.Ativo or not Voo.BV or not Voo.AlvoPos then return end
+                local diff = Voo.AlvoPos - hrp.Position
+                Voo.BV.Velocity = diff.Unit * Config.VelocidadeVoo
+                Voo.BG.CFrame   = CFrame.new(hrp.Position, Voo.AlvoPos)
+            end)
+        end
+
+        function Farmador.PararVoo()
+            Voo.Ativo   = false
+            Voo.AlvoPos = nil
+            if Voo.Conexao then Voo.Conexao:Disconnect() end
+            if Voo.BV then Voo.BV:Destroy() end
+            if Voo.BG then Voo.BG:Destroy() end
+            Voo.BV, Voo.BG, Voo.Conexao = nil, nil, nil
+        end
+
+        function Farmador.VoarPara(Posicao)
+            Voo.AlvoPos = Posicao
+        end
+
+        -- =========================================================
+        -- 2️⃣ ACHAR NPC
+        -- =========================================================
+        function Farmador.AcharNPC(NomeMaterial)
+            local Prefixo = MapaDrops.ObterNPC(NomeMaterial)
+            if not Prefixo then
+                warn("[Farmador] Sem NPC mapeado para:", NomeMaterial)
+                return nil
+            end
+
+            local PastaEnemys = workspace:FindFirstChild("Playability")
+                             and workspace.Playability:FindFirstChild("Enemys")
+            if not PastaEnemys then
+                warn("[Farmador] workspace.Playability.Enemys não encontrada")
+                return nil
+            end
+
+            local char = LocalPlayer.Character
+            local hrp  = char and char:FindFirstChild("HumanoidRootPart")
+            if not hrp then return nil end
+
+            -- Procura o NPC mais próximo VIVO que combina com o prefixo
+            local MelhorNPC, MenorDist = nil, math.huge
+
+            for _, obj in ipairs(PastaEnemys:GetChildren()) do
+                if MapaDrops.CombinaNome(obj.Name, Prefixo) then
+                    local humanoid = obj:FindFirstChildOfClass("Humanoid")
+                    local hrpNPC   = obj:FindFirstChild("HumanoidRootPart")
+                    if humanoid and hrpNPC and humanoid.Health > 0 then
+                        local dist = (hrp.Position - hrpNPC.Position).Magnitude
+                        if dist < MenorDist and dist <= Config.RaioProcuraNPC then
+                            MenorDist = dist
+                            MelhorNPC = obj
+                        end
+                    end
+                end
+            end
+
+            return MelhorNPC
+        end
+
+        -- =========================================================
+        -- 3️⃣ ATAQUE
+        -- =========================================================
+        local function Atacar(NPC)
+            local char = LocalPlayer.Character
+            if not char then return end
+
+            -- Tenta usar uma Tool equipada (espada, bastão, etc.)
+            local Tool = char:FindFirstChildWhichIsA("Tool")
+            if Tool then
+                pcall(function() Tool:Activate() end)
+                return
+            end
+
+            -- Sem tool? Tenta achar na mochila
+            local Backpack = LocalPlayer:FindFirstChild("Backpack")
+            local ToolMochila = Backpack and Backpack:FindFirstChildWhichIsA("Tool")
+            if ToolMochila then
+                pcall(function() ToolMochila.Parent = char end)
+                task.wait(0.1)
+                pcall(function() ToolMochila:Activate() end)
+                return
+            end
+
+            -- Fallback: tenta Remote de combate (se descobrir, ajuste aqui)
+            -- local Remote = ReplicatedStorage:FindFirstChild("AttackRemote", true)
+            -- if Remote then Remote:FireServer() end
+        end
+
+        -- =========================================================
+        -- 4️⃣ COLETA DE DROP
+        -- =========================================================
+        local function ColetarDrops()
+            -- ⚠️ Não sabemos ainda se drop é no chão ou automático.
+            -- Se no chão: procuramos partes próximas e voamos até elas.
+            -- Por padrão: só ficamos parado por 0.5s (drop automático costuma ser instantâneo)
+            task.wait(0.5)
+        end
+
+        -- =========================================================
+        -- 🎯 FARM COMPLETO
+        -- =========================================================
+        function Farmador.Farmar(NomeMaterial)
+            local NPC = Farmador.AcharNPC(NomeMaterial)
+            if not NPC then
+                print("[Farmador] Nenhum NPC encontrado para:", NomeMaterial)
+                return
+            end
+
+            print("[Farmador] Indo atrás de:", NPC.Name)
+            Farmador.IniciarVoo()
+
+            local inicio   = tick()
+            local morreu   = false
+
+            local char = LocalPlayer.Character
+            local hrp  = char and char:FindFirstChild("HumanoidRootPart")
+
+            while tick() - inicio < Config.TempoMaxFarm do
+                -- NPC sumiu / morreu?
+                if not NPC.Parent then morreu = true break end
+                local humanoid = NPC:FindFirstChildOfClass("Humanoid")
+                if not humanoid or humanoid.Health <= 0 then morreu = true break end
+
+                local hrpNPC = NPC:FindFirstChild("HumanoidRootPart")
+                if not hrpNPC then task.wait(0.1) continue end
+
+                local dist = (hrp.Position - hrpNPC.Position).Magnitude
+
+                if dist > Config.DistanciaAtaque then
+                    -- Ainda longe: voa até em cima do NPC
+                    Farmador.VoarPara(hrpNPC.Position + Vector3.new(0, Config.AlturaVoo, 0))
+                else
+                    -- Perto: para de voar e ataca
+                    Farmador.VoarPara(hrp.Position) -- fica parado
+                    Atacar(NPC)
+                    task.wait(Config.IntervaloAtaque)
+                end
+            end
+
+            Farmador.PararVoo()
+
+            if morreu then
+                print("[Farmador] NPC morto. Coletando drops...")
+                ColetarDrops()
+            else
+                warn("[Farmador] Tempo esgotado perseguindo", NPC.Name)
+            end
+        end
+
+        function Farmador.Parar()
+            Farmador.PararVoo()
+        end
+
+        return Farmador
+
+      end)(unpack(_vararg))
+    end,
+  }
+
+  _modules['Interface/MapaDrops.lua'] = {
+    cached = false,
+    value = nil,
+    load = function()
+      return (function(...)
+        -- MapaDrops.lua
+        -- Mapeia: "Nome do material" -> "Prefixo do nome do NPC"
+        -- O script procura qualquer inimigo cujo nome COMECE com esse prefixo.
+
+        local MapaDrops = {
+            -- ===== SOLMAR ISLAND =====
+            ["Raw Metal"]    = "Marine Recruit",
+            ["Hemp Rope"]    = "Marine Recruit",
+            ["Canvas Scrap"] = "Marine Recruit",
+            ["Pine Tar"]     = "Marine Recruit",
+            ["Seashell"]     = "Marine Recruit",
+
+            -- Adicione conforme for descobrindo outros NPCs:
+            -- ["Iron Rivets"] = "Marine Corporal",
+            -- ["Wood"]        = "Forest Spirit",
+            -- etc...
+        }
+
+        -- Retorna o prefixo de NPC que dropa o material, ou nil
+        function MapaDrops.ObterNPC(NomeMaterial)
+            return MapaDrops[NomeMaterial]
+        end
+
+        -- Verifica se um objeto do workspace é o NPC desejado
+        function MapaDrops.CombinaNome(NomeObjeto, Prefixo)
+            if not NomeObjeto or not Prefixo then return false end
+            -- "Marine Recruit_397" começa com "Marine Recruit"
+            return string.sub(NomeObjeto, 1, #Prefixo) == Prefixo
+        end
+
+        return MapaDrops
 
       end)(unpack(_vararg))
     end,
@@ -904,47 +1274,56 @@ return (function(oldRequire, ...)
     end,
   }
 
-  _modules['Interface/SeletorMateriais.lua'] = {
+  _modules['Interface/SeletorIlhas.lua'] = {
     cached = false,
     value = nil,
     load = function()
       return (function(...)
 
-        local SeletorMateriais = {}
+        local SeletorIlhas = {}
 
-        SeletorMateriais.Materiais = {
-            "Scrap Metal",
-            "Leather",
-            "Vampire Fang",
-            "Mystic Droplet",
-            "Magma Ore",
-            "Angel Wings",
-            "Radioactive Material",
-            "Meteorite",
-            "Mini Tusk",
-            "Conjured Cocoa",
-            "Dragon Scale",
-            "Fish Tail"
+        SeletorIlhas.Ilhas = {
+            "Harbor Island",
+            "Solmar Island",
+            "Forbidden Island",
+            "Circus Town",
+            "Golden Dunes",
+            "Frost Island",
+            "Skull Island",
+            "Shark Park",
+            "Rustfall",
+            "Prison",
+            "Valoria",
+            "Windhaven",
+            "Volcano Island (Vulcan Island)",
+            "Ashforge Bastion",
+            "Bastion Reach (Marine Ford)",
+            "Nerivia (Nerúvia)",
+            "Wandering Bastille",
+            "Heavenstep Mountain",
+            "Dark Arena",
+            "Kraken's Rest"
         }
 
-        function SeletorMateriais.Criar(Pagina, Cores, Callback)
+        function SeletorIlhas.Criar(Pagina, Cores, CallbackSelecao, CallbackInterruptor)
 
             local Sistema = {}
 
-            Sistema.Selecionado = nil
+            Sistema.IlhaSelecionada = nil
+            Sistema.TeleporteAtivo = false
             Sistema.Botoes = {}
 
             local Painel = Instance.new("Frame")
-            Painel.Name = "PainelMateriais"
-            Painel.Size = UDim2.fromOffset(260, 100)
-            Painel.Position = UDim2.new(0, 10, 0, 15)
+            Painel.Name = "PainelTeleporte"
+            Painel.Size = UDim2.fromOffset(260, 150)
+            Painel.Position = UDim2.fromOffset(10, 110)
             Painel.BackgroundColor3 = Cores.FundoSecundario
             Painel.BorderSizePixel = 0
             Painel.Parent = Pagina
 
-            local Cantos = Instance.new("UICorner")
-            Cantos.CornerRadius = UDim.new(0, 8)
-            Cantos.Parent = Painel
+            local Canto = Instance.new("UICorner")
+            Canto.CornerRadius = UDim.new(0, 8)
+            Canto.Parent = Painel
 
             local Borda = Instance.new("UIStroke")
             Borda.Color = Cores.Borda
@@ -955,40 +1334,83 @@ return (function(oldRequire, ...)
             Titulo.Size = UDim2.new(1, -20, 0, 25)
             Titulo.Position = UDim2.fromOffset(10, 7)
             Titulo.BackgroundTransparency = 1
-            Titulo.Text = "Materiais"
+            Titulo.Text = "Selecionar Ilha"
             Titulo.TextColor3 = Cores.Lavanda
             Titulo.TextSize = 14
             Titulo.Font = Enum.Font.GothamBold
             Titulo.TextXAlignment = Enum.TextXAlignment.Left
             Titulo.Parent = Painel
 
-            local Botao = Instance.new("TextButton")
-            Botao.Name = "AbrirLista"
-            Botao.Size = UDim2.new(1, -20, 0, 38)
-            Botao.Position = UDim2.fromOffset(10, 42)
-            Botao.BackgroundColor3 = Color3.fromRGB(32, 24, 43)
-            Botao.BorderSizePixel = 0
-            Botao.Text = "Selecionar material     ▼"
-            Botao.TextColor3 = Cores.TextoPrincipal
-            Botao.TextSize = 12
-            Botao.Font = Enum.Font.GothamMedium
-            Botao.Parent = Painel
+            local BotaoIlha = Instance.new("TextButton")
+            BotaoIlha.Name = "BotaoSelecionarIlha"
+            BotaoIlha.Size = UDim2.new(1, -20, 0, 36)
+            BotaoIlha.Position = UDim2.fromOffset(10, 42)
+            BotaoIlha.BackgroundColor3 = Color3.fromRGB(32, 24, 43)
+            BotaoIlha.BorderSizePixel = 0
+            BotaoIlha.Text = "Escolher ilha     ▼"
+            BotaoIlha.TextColor3 = Cores.TextoPrincipal
+            BotaoIlha.TextSize = 12
+            BotaoIlha.Font = Enum.Font.GothamMedium
+            BotaoIlha.Parent = Painel
 
-            local BotaoCantos = Instance.new("UICorner")
-            BotaoCantos.CornerRadius = UDim.new(0, 6)
-            BotaoCantos.Parent = Botao
+            local CantoIlha = Instance.new("UICorner")
+            CantoIlha.CornerRadius = UDim.new(0, 6)
+            CantoIlha.Parent = BotaoIlha
+
+            -- INTERRUPTOR
+
+            local Linha = Instance.new("Frame")
+            Linha.Name = "ControleTeleporte"
+            Linha.Size = UDim2.new(1, -20, 0, 38)
+            Linha.Position = UDim2.fromOffset(10, 88)
+            Linha.BackgroundColor3 = Color3.fromRGB(29, 23, 38)
+            Linha.BorderSizePixel = 0
+            Linha.Parent = Painel
+
+            local CantoLinha = Instance.new("UICorner")
+            CantoLinha.CornerRadius = UDim.new(0, 6)
+            CantoLinha.Parent = Linha
+
+            local Texto = Instance.new("TextLabel")
+            Texto.Size = UDim2.new(1, -65, 1, 0)
+            Texto.Position = UDim2.fromOffset(10, 0)
+            Texto.BackgroundTransparency = 1
+            Texto.Text = "Teleporte"
+            Texto.TextColor3 = Cores.Lavanda
+            Texto.TextSize = 12
+            Texto.Font = Enum.Font.GothamSemibold
+            Texto.TextXAlignment = Enum.TextXAlignment.Left
+            Texto.Parent = Linha
+
+            local Interruptor = Instance.new("TextButton")
+            Interruptor.Size = UDim2.fromOffset(45, 24)
+            Interruptor.Position = UDim2.new(1, -55, 0.5, -12)
+            Interruptor.BackgroundColor3 = Color3.fromRGB(65, 65, 70)
+            Interruptor.BorderSizePixel = 0
+            Interruptor.Text = "OFF"
+            Interruptor.TextColor3 = Color3.new(1, 1, 1)
+            Interruptor.TextSize = 10
+            Interruptor.Font = Enum.Font.GothamBold
+            Interruptor.Parent = Linha
+
+            local CantoInterruptor = Instance.new("UICorner")
+            CantoInterruptor.CornerRadius = UDim.new(1, 0)
+            CantoInterruptor.Parent = Interruptor
+
+            -- LISTA DE ILHAS
 
             local Lista = Instance.new("ScrollingFrame")
-            Lista.Name = "ListaMateriais"
+            Lista.Name = "ListaIlhas"
             Lista.Size = UDim2.new(1, -20, 0, 120)
-            Lista.Position = UDim2.fromOffset(10, 85)
+            Lista.Position = UDim2.fromOffset(10, 132)
             Lista.BackgroundColor3 = Color3.fromRGB(20, 16, 27)
             Lista.BorderSizePixel = 0
             Lista.ScrollBarThickness = 3
             Lista.ScrollBarImageColor3 = Cores.RoxoNeon
-            Lista.Visible = false
             Lista.AutomaticCanvasSize = Enum.AutomaticSize.Y
             Lista.CanvasSize = UDim2.new(0, 0, 0, 0)
+            Lista.Visible = false
+            Lista.ZIndex = 5
             Lista.Parent = Painel
 
             local Layout = Instance.new("UIListLayout")
@@ -996,12 +1418,12 @@ return (function(oldRequire, ...)
             Layout.SortOrder = Enum.SortOrder.LayoutOrder
             Layout.Parent = Lista
 
-            local Aberta = false
+            local ListaAberta = false
 
-            local function CriarBotaoMaterial(Nome, Ordem)
+            local function CriarBotaoIlha(Nome, Ordem)
 
                 local Item = Instance.new("TextButton")
-                Item.Name = "Material_" .. Ordem
+                Item.Name = "Ilha_" .. Ordem
                 Item.Size = UDim2.new(1, -6, 0, 30)
                 Item.BackgroundColor3 = Color3.fromRGB(29, 23, 38)
                 Item.BorderSizePixel = 0
@@ -1010,30 +1432,24 @@ return (function(oldRequire, ...)
                 Item.TextSize = 11
                 Item.Font = Enum.Font.GothamMedium
                 Item.LayoutOrder = Ordem
+                Item.ZIndex = 6
                 Item.Parent = Lista
 
-                local Canto = Instance.new("UICorner")
-                Canto.CornerRadius = UDim.new(0, 5)
-                Canto.Parent = Item
+                local CantoItem = Instance.new("UICorner")
+                CantoItem.CornerRadius = UDim.new(0, 5)
+                CantoItem.Parent = Item
 
                 Item.Activated:Connect(function()
 
-                    Sistema.Selecionado = Nome
-                    Botao.Text = Nome .. "     ▼"
+                    Sistema.IlhaSelecionada = Nome
+                    BotaoIlha.Text = Nome .. "     ▼"
 
-                    for NomeMaterial, OutroBotao in pairs(Sistema.Botoes) do
-                        OutroBotao.BackgroundColor3 =
-                            NomeMaterial == Nome
-                            and Cores.RoxoEscuro
-                            or Color3.fromRGB(29, 23, 38)
-                    end
-
-                    Aberta = false
+                    ListaAberta = false
                     Lista.Visible = false
-                    Painel.Size = UDim2.fromOffset(260, 100)
+                    Painel.Size = UDim2.fromOffset(260, 150)
 
-                    if Callback then
-                        Callback(Nome)
+                    if CallbackSelecao then
+                        CallbackSelecao(Nome)
                     end
 
                 end)
@@ -1041,28 +1457,264 @@ return (function(oldRequire, ...)
                 Sistema.Botoes[Nome] = Item
             end
 
-            for Ordem, Nome in ipairs(SeletorMateriais.Materiais) do
-                CriarBotaoMaterial(Nome, Ordem)
+            for Ordem, Nome in ipairs(SeletorIlhas.Ilhas) do
+                CriarBotaoIlha(Nome, Ordem)
             end
 
-            Botao.Activated:Connect(function()
+            BotaoIlha.Activated:Connect(function()
 
-                Aberta = not Aberta
-                Lista.Visible = Aberta
+                ListaAberta = not ListaAberta
+                Lista.Visible = ListaAberta
 
-                if Aberta then
-                    Painel.Size = UDim2.fromOffset(260, 215)
-                    Botao.Text = Sistema.Selecionado or "Selecionar material     ▲"
+                if ListaAberta then
+                    Painel.Size = UDim2.fromOffset(260, 260)
+                    BotaoIlha.Text = "Escolher ilha     ▲"
                 else
-                    Painel.Size = UDim2.fromOffset(260, 100)
-                    Botao.Text = (Sistema.Selecionado or "Selecionar material") .. "     ▼"
+                    Painel.Size = UDim2.fromOffset(260, 150)
+                    BotaoIlha.Text =
+                        (Sistema.IlhaSelecionada or "Escolher ilha") .. "     ▼"
+                end
+
+            end)
+
+            Interruptor.Activated:Connect(function()
+
+                Sistema.TeleporteAtivo = not Sistema.TeleporteAtivo
+
+                if Sistema.TeleporteAtivo then
+                    Interruptor.Text = "ON"
+                    Interruptor.BackgroundColor3 = Cores.RoxoNeon
+                else
+                    Interruptor.Text = "OFF"
+                    Interruptor.BackgroundColor3 = Color3.fromRGB(65, 65, 70)
+                end
+
+                if CallbackInterruptor then
+                    CallbackInterruptor(Sistema.TeleporteAtivo)
                 end
 
             end)
 
             Sistema.Painel = Painel
             Sistema.Lista = Lista
-            Sistema.Botao = Botao
+            Sistema.Interruptor = Interruptor
+            Sistema.BotaoIlha = BotaoIlha
+
+            return Sistema
+        end
+
+        return SeletorIlhas
+
+      end)(unpack(_vararg))
+    end,
+  }
+
+  _modules['Interface/SeletorMateriais.lua'] = {
+    cached = false,
+    value = nil,
+    load = function()
+      return (function(...)
+        local SeletorMateriais = {}
+
+        SeletorMateriais.Materiais = {
+            -- COMUNS
+            "Raw Metal", "Hemp Rope", "Canvas Scrap", "Pine Tar", "Seashell",
+            -- INCOMUNS
+            "Coral Bead", "Frostforged Iron", "Gold Leaf", "Haunted Alloy",
+            "Salted Sharkskin", "Sun-Etched Tablet", "Tempered Glass",
+
+            -- RAROS
+            "Arena Token Shard", "Bone Glue", "Bronze Fittings", "Champion Leather",
+            "Cloud Weave", "Forge Ember", "Sky Alloy", "Steel Plate",
+
+            -- ÉPICOS
+            "Blessed Water", "Brimstone Compound", "Charged Alloy", "Gladiator Steel",
+            "Gladiator's Mastery Scroll", "Marble Mosaic", "Naval Shot",
+            "Obsidian Plate", "Officer's Braid", "Storm Silk",
+
+            -- LENDÁRIO
+            "Colossus Core",
+        }
+
+        local COR_ITEM_NORMAL = Color3.fromRGB(29, 23, 38)
+
+        function SeletorMateriais.Criar(Pagina, Cores, Callback)
+
+            -- =========================================================
+            -- ESTADO DO SISTEMA
+            -- =========================================================
+            local Sistema = {
+                Selecionado = nil,   -- nome do material escolhido (ou nil)
+                Botoes      = {},    -- [nome] = TextButton
+                Aberta      = false, -- dropdown aberto?
+                Callback    = Callback,
+            }
+
+            -- =========================================================
+            -- CONSTRUÇÃO DA UI
+            -- =========================================================
+            local Painel = Instance.new("Frame")
+            Painel.Name                   = "PainelMateriais"
+            Painel.Size                   = UDim2.fromOffset(260, 100)
+            Painel.Position               = UDim2.new(0, 10, 0, 110)
+            Painel.BackgroundColor3       = Cores.FundoSecundario
+            Painel.BorderSizePixel        = 0
+            Painel.Parent                 = Pagina
+
+            Instance.new("UICorner", Painel).CornerRadius = UDim.new(0, 8)
+            local Borda = Instance.new("UIStroke", Painel)
+            Borda.Color     = Cores.Borda
+            Borda.Thickness = 1
+
+            local Titulo = Instance.new("TextLabel")
+            Titulo.Size                   = UDim2.new(1, -20, 0, 25)
+            Titulo.Position               = UDim2.fromOffset(10, 7)
+            Titulo.BackgroundTransparency = 1
+            Titulo.Text                   = "Materiais"
+            Titulo.TextColor3             = Cores.Lavanda
+            Titulo.TextSize               = 14
+            Titulo.Font                   = Enum.Font.GothamBold
+            Titulo.TextXAlignment         = Enum.TextXAlignment.Left
+            Titulo.Parent                 = Painel
+
+            local Botao = Instance.new("TextButton")
+            Botao.Name              = "AbrirLista"
+            Botao.Size              = UDim2.new(1, -20, 0, 38)
+            Botao.Position          = UDim2.fromOffset(10, 42)
+            Botao.BackgroundColor3  = Color3.fromRGB(32, 24, 43)
+            Botao.BorderSizePixel   = 0
+            Botao.TextColor3        = Cores.TextoPrincipal
+            Botao.TextSize          = 12
+            Botao.Font              = Enum.Font.GothamMedium
+            Botao.Text              = "Selecionar material     ▼"
+            Botao.Parent            = Painel
+
+            Instance.new("UICorner", Botao).CornerRadius = UDim.new(0, 6)
+
+            local Lista = Instance.new("ScrollingFrame")
+            Lista.Name                  = "ListaMateriais"
+            Lista.Size                  = UDim2.new(1, -20, 0, 120)
+            Lista.Position              = UDim2.fromOffset(10, 85)
+            Lista.BackgroundColor3      = Color3.fromRGB(20, 16, 27)
+            Lista.BorderSizePixel       = 0
+            Lista.ScrollBarThickness    = 3
+            Lista.ScrollBarImageColor3  = Cores.RoxoNeon
+            Lista.CanvasSize            = UDim2.new(0, 0, 0, 0)
+            Lista.AutomaticCanvasSize   = Enum.AutomaticSize.Y
+            Lista.ClipsDescendants      = true   -- NOVO: evita itens vazando
+            Lista.Visible               = false
+            Lista.Parent                = Painel
+
+            Instance.new("UICorner", Lista).CornerRadius = UDim.new(0, 6)
+
+            local Layout = Instance.new("UIListLayout")
+            Layout.Padding   = UDim.new(0, 4)
+            Layout.SortOrder = Enum.SortOrder.LayoutOrder
+            Layout.Parent    = Lista
+
+            -- =========================================================
+            -- FUNÇÕES INTERNAS
+            -- =========================================================
+
+            -- Texto do botão principal, sempre consistente
+            local function AtualizarTextoBotao()
+                local Base = Sistema.Selecionado or "Selecionar material"
+                local Seta = Sistema.Aberta and "▲" or "▼"
+                Botao.Text = Base .. "     " .. Seta
+            end
+
+            -- Aplica seleção visual + lógica (usado pelo clique E pela API pública)
+            local function AplicarSelecao(Nome)
+                Sistema.Selecionado = Nome
+
+                for NomeMat, Btn in pairs(Sistema.Botoes) do
+                    Btn.BackgroundColor3 = (NomeMat == Nome)
+                        and Cores.RoxoEscuro
+                        or  COR_ITEM_NORMAL
+                end
+
+                Sistema.Aberta = false
+                Lista.Visible  = false
+                Painel.Size    = UDim2.fromOffset(260, 100)
+                AtualizarTextoBotao()
+
+                if Sistema.Callback then
+                    Sistema.Callback(Nome)
+                end
+            end
+
+            -- =========================================================
+            -- CRIAÇÃO DOS BOTÕES DE MATERIAL
+            -- =========================================================
+            for Ordem, Nome in ipairs(SeletorMateriais.Materiais) do
+                local Item = Instance.new("TextButton")
+                Item.Name              = "Material_" .. Ordem
+                Item.Size              = UDim2.new(1, -6, 0, 30)
+                Item.BackgroundColor3  = COR_ITEM_NORMAL
+                Item.BorderSizePixel   = 0
+                Item.Text              = Nome
+                Item.TextColor3        = Cores.TextoPrincipal
+                Item.TextSize          = 11
+                Item.Font              = Enum.Font.GothamMedium
+                Item.LayoutOrder       = Ordem
+                Item.Parent            = Lista
+
+                Instance.new("UICorner", Item).CornerRadius = UDim.new(0, 5)
+
+                Item.Activated:Connect(function()
+                    AplicarSelecao(Nome)
+                end)
+
+                Sistema.Botoes[Nome] = Item
+            end
+
+            -- =========================================================
+            -- ABRIR / FECHAR LISTA
+            -- =========================================================
+            Botao.Activated:Connect(function()
+                Sistema.Aberta = not Sistema.Aberta
+                Lista.Visible  = Sistema.Aberta
+
+                Painel.Size = Sistema.Aberta
+                    and UDim2.fromOffset(260, 215)
+                    or  UDim2.fromOffset(260, 100)
+
+                AtualizarTextoBotao()
+            end)
+
+            -- =========================================================
+            -- API PÚBLICA
+            -- =========================================================
+
+            -- Seleciona um material por nome (usado pelo AutoMaterial depois)
+            function Sistema.Selecionar(Nome)
+                if Sistema.Botoes[Nome] then
+                    AplicarSelecao(Nome)
+                    return true
+                end
+                return false
+            end
+
+            -- Remove a seleção atual
+            function Sistema.Limpar()
+                AplicarSelecao(nil)
+                Botao.Text = "Selecionar material     ▼"
+            end
+
+            -- Retorna a lista de nomes (para debug / auto)
+            function Sistema.Listar()
+                local T = {}
+                for Nome in pairs(Sistema.Botoes) do
+                    table.insert(T, Nome)
+                end
+                table.sort(T)
+                return T
+            end
+
+            -- Referências externas
+            Sistema.Painel = Painel
+            Sistema.Lista  = Lista
+            Sistema.Botao  = Botao
 
             return Sistema
         end
@@ -1175,8 +1827,8 @@ return (function(oldRequire, ...)
     value = nil,
     load = function()
       return (function(...)
-        
         local Players = game:GetService("Players")
+        local UIS = game:GetService("UserInputService")
         
         local Player = Players.LocalPlayer
         local PlayerGui = Player:WaitForChild("PlayerGui")
@@ -1189,7 +1841,15 @@ return (function(oldRequire, ...)
         local Sidebar = require("Interface/Sidebar")
         local CriadorBotoes = require("Interface/Botoes")
         local Minimizar = require("Interface/Minimizar")
+        
+        -- MÓDULOS DE FARM E TELEPORTE
         local SeletorMateriais = require("Interface/SeletorMateriais")
+        local ControlesFarm = require("Interface/ControlesFarm")
+        local SeletorIlhas = require("Interface/SeletorIlhas")
+        
+        -- ⭐ NOVOS MÓDULOS DE AUTO MATERIAL
+        local Farmador     = require("Interface/Farmador")
+        local AutoMaterial = require("Interface/AutoMaterial")
         
         -- SISTEMAS
         local Navegacao = require("Sistemas/Navegacao")
@@ -1206,22 +1866,20 @@ return (function(oldRequire, ...)
         local Conteudo = Interface.Conteudo
         local ScreenGui = Interface.ScreenGui
         
-        -- CRIAR SIDEBAR
+        -- SIDEBAR
         local Menu = Sidebar.Criar(Janela, Cores)
         
-        -- CRIAR NAVEGAÇÃO
+        -- NAVEGAÇÃO
         local NavegacaoSistema = Navegacao.Criar(Conteudo, Cores)
-        
-        -- PÁGINAS
         local Paginas = NavegacaoSistema.Paginas
         
-        -- CRIAR APRESENTAÇÃO DAS PÁGINAS
+        -- APRESENTAÇÃO DAS PÁGINAS
         local function CriarApresentacao(Pagina, Titulo, Descricao)
         
             local TextoTitulo = Instance.new("TextLabel")
             TextoTitulo.Name = "TituloPagina"
             TextoTitulo.Size = UDim2.new(1, -20, 0, 35)
-            TextoTitulo.Position = UDim2.new(0, 10, 0, 15)
+            TextoTitulo.Position = UDim2.fromOffset(10, 15)
             TextoTitulo.BackgroundTransparency = 1
             TextoTitulo.Text = Titulo
             TextoTitulo.TextColor3 = Cores.Lavanda
@@ -1233,7 +1891,7 @@ return (function(oldRequire, ...)
             local TextoDescricao = Instance.new("TextLabel")
             TextoDescricao.Name = "DescricaoPagina"
             TextoDescricao.Size = UDim2.new(1, -20, 0, 45)
-            TextoDescricao.Position = UDim2.new(0, 10, 0, 52)
+            TextoDescricao.Position = UDim2.fromOffset(10, 52)
             TextoDescricao.BackgroundTransparency = 1
             TextoDescricao.Text = Descricao
             TextoDescricao.TextColor3 = Cores.TextoSecundario
@@ -1257,41 +1915,41 @@ return (function(oldRequire, ...)
         CriarApresentacao(
             Paginas.Farm,
             "Farm",
-            "Selecione o material que deseja utilizar."
+            "Materiais e experiência."
         )
         
         -- COMBATE
         CriarApresentacao(
             Paginas.Combate,
             "Combate",
-            "Em breve: recursos relacionados ao combate."
+            "Recursos relacionados ao combate."
         )
         
         -- TELEPORTE
         CriarApresentacao(
             Paginas.Teleporte,
             "Teleporte",
-            "Em breve: opções de localização e teleporte."
+            "Selecione seu destino."
         )
         
         -- INVENTÁRIO
         CriarApresentacao(
             Paginas.Inventario,
             "Inventário",
-            "Em breve: recursos para organizar seu inventário."
+            "Organização do inventário."
         )
         
         -- MISSÕES
         CriarApresentacao(
             Paginas.Missoes,
             "Missões",
-            "Em breve: ferramentas para acompanhar missões."
+            "Acompanhe suas missões."
         )
         
         -- CONFIGURAÇÕES
         Configuracoes.Criar(Paginas.Configuracoes, Cores)
         
-        -- SELETOR DE MATERIAIS
+        -- FARM: SELETOR DE MATERIAIS
         local SistemaMateriais = SeletorMateriais.Criar(
             Paginas.Farm,
             Cores,
@@ -1300,6 +1958,47 @@ return (function(oldRequire, ...)
                 print("Material selecionado:", Material)
             end
         )
+        
+        -- FARM: INTERRUPTORES
+        local SistemaControlesFarm = ControlesFarm.Criar(
+            Paginas.Farm,
+            Cores
+        )
+        
+        -- TELEPORTE: SELETOR DE ILHAS
+        local SistemaIlhas = SeletorIlhas.Criar(
+            Paginas.Teleporte,
+            Cores,
+        
+            function(Ilha)
+                print("Ilha selecionada:", Ilha)
+            end,
+        
+            function(Ativo)
+                print("Estado do teleporte:", Ativo)
+            end
+        )
+        
+        -- ⭐ AUTO MATERIAL + FARMADOR
+        AutoMaterial.Iniciar(SistemaMateriais, function(NomeMaterial)
+            Farmador.Farmar(NomeMaterial)
+        end)
+        
+        AutoMaterial.Configurar({ IntervaloAcao = 1.5 })
+        
+        -- TECLAS DE CONTROLE
+        UIS.InputBegan:Connect(function(Inp, Proc)
+            if Proc then return end
+        
+            if Inp.KeyCode == Enum.KeyCode.M then
+                AutoMaterial.Alternar()
+            end
+        
+            if Inp.KeyCode == Enum.KeyCode.P then
+                AutoMaterial.Desativar()
+                Farmador.Parar()
+            end
+        end)
         
         -- BOTÕES DA SIDEBAR
         local SistemaBotoes = CriadorBotoes.Criar(
@@ -1338,6 +2037,7 @@ return (function(oldRequire, ...)
         Entrada.Executar(Janela)
         
         print("THE EMINENCE carregado com sucesso!")
+        print("[Auto] M = ligar/desligar | P = parar tudo")
 
       end)(unpack(_vararg))
     end,
@@ -1599,9 +2299,13 @@ return (function(oldRequire, ...)
   _modules['Animacoes/Transicoes'] = _modules['Animacoes/Transicoes.lua']
   _modules['Config/Cores'] = _modules['Config/Cores.lua']
   _modules['Interface/Botoes'] = _modules['Interface/Botoes.lua']
+  _modules['Interface/ControlesFarm'] = _modules['Interface/ControlesFarm.lua']
   _modules['Interface/Dropdown'] = _modules['Interface/Dropdown.lua']
+  _modules['Interface/Farmador'] = _modules['Interface/Farmador.lua']
+  _modules['Interface/MapaDrops'] = _modules['Interface/MapaDrops.lua']
   _modules['Interface/Minimizar'] = _modules['Interface/Minimizar.lua']
   _modules['Interface/Painel'] = _modules['Interface/Painel.lua']
+  _modules['Interface/SeletorIlhas'] = _modules['Interface/SeletorIlhas.lua']
   _modules['Interface/SeletorMateriais'] = _modules['Interface/SeletorMateriais.lua']
   _modules['Interface/Sidebar'] = _modules['Interface/Sidebar.lua']
   _modules['Main'] = _modules['Main.lua']
