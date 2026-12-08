@@ -39,7 +39,7 @@ function SeletorMateriais.Criar(Pagina, Cores, Callback)
     -- =========================================================
     local Painel = Instance.new("Frame")
     Painel.Name                   = "PainelMateriais"
-    Painel.Size                   = UDim2.fromOffset(260, 100)
+    Painel.Size                   = UDim2.new(1, -20, 0, 100)
     Painel.Position               = UDim2.new(0, 10, 0, 110)
     Painel.BackgroundColor3       = Cores.FundoSecundario
     Painel.BorderSizePixel        = 0
@@ -68,7 +68,11 @@ function SeletorMateriais.Criar(Pagina, Cores, Callback)
     Botao.BackgroundColor3  = Color3.fromRGB(32, 24, 43)
     Botao.BorderSizePixel   = 0
     Botao.TextColor3        = Cores.TextoPrincipal
-    Botao.TextSize          = 12
+    Botao.TextScaled         = true
+    local LimiteTextoBotao = Instance.new("UITextSizeConstraint")
+    LimiteTextoBotao.MinTextSize = 9
+    LimiteTextoBotao.MaxTextSize = 12
+    LimiteTextoBotao.Parent = Botao
     Botao.Font              = Enum.Font.GothamMedium
     Botao.Text              = "Selecionar material     ▼"
     Botao.Parent            = Painel
@@ -119,7 +123,7 @@ function SeletorMateriais.Criar(Pagina, Cores, Callback)
 
         Sistema.Aberta = false
         Lista.Visible  = false
-        Painel.Size    = UDim2.fromOffset(260, 100)
+        Painel.Size    = UDim2.new(1, -20, 0, 100)
         AtualizarTextoBotao()
 
         if Sistema.Callback then
@@ -160,8 +164,8 @@ function SeletorMateriais.Criar(Pagina, Cores, Callback)
         Lista.Visible  = Sistema.Aberta
 
         Painel.Size = Sistema.Aberta
-            and UDim2.fromOffset(260, 215)
-            or  UDim2.fromOffset(260, 100)
+            and UDim2.new(1, -20, 0, 215)
+            or  UDim2.new(1, -20, 0, 100)
 
         AtualizarTextoBotao()
     end)
