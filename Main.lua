@@ -18,6 +18,8 @@ local Painel = require(script.Parent.Interface.Painel)
 local Sidebar = require(script.Parent.Interface.Sidebar)
 local CriadorBotoes = require(script.Parent.Interface.Botoes)
 local Minimizar = require(script.Parent.Interface.Minimizar)
+local Farmador     = require(script.Parent.Interface.Farmador)
+local AutoMaterial = require(script.Parent.Interface.AutoMaterial)
 
 -- COMPONENTES
 local SeletorMateriais = require(script.Parent.Interface.SeletorMateriais)
@@ -203,6 +205,25 @@ local SistemaMinimizar = Minimizar.Criar(
     Janela,
     Cores
 )
+
+-- ⭐ AUTO MATERIAL + FARMADOR (FIAÇÃO)
+AutoMaterial.Iniciar(SistemaMateriais, function(NomeMaterial)
+    Farmador.Farmar(NomeMaterial)
+end)
+
+AutoMaterial.Configurar({ IntervaloAcao = 1.5 })
+
+local UIS = game:GetService("UserInputService")
+UIS.InputBegan:Connect(function(Inp, Proc)
+    if Proc then return end
+    if Inp.KeyCode == Enum.KeyCode.M then
+        AutoMaterial.Alternar()
+    end
+    if Inp.KeyCode == Enum.KeyCode.P then
+        AutoMaterial.Desativar()
+        Farmador.Parar()
+    end
+end)
 
 -- ⭐ AUTO MATERIAL + FARMADOR (FIAÇÃO)
 AutoMaterial.Iniciar(SistemaMateriais, function(NomeMaterial)
