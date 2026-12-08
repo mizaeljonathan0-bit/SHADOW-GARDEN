@@ -2,7 +2,6 @@
 -- Ponto de entrada da interface modular.
 
 local Players = game:GetService("Players")
-
 local Player = Players.LocalPlayer
 if not Player then
     error("SHADOW GARDEN precisa ser iniciado por um LocalScript.")
@@ -18,10 +17,12 @@ local Painel = require(script.Parent.Panels.Estrutura.Painel)
 local Sidebar = require(script.Parent.Panels.Estrutura.Sidebar)
 local CriadorBotoes = require(script.Parent.Panels.Componentes.Botoes)
 local Minimizar = require(script.Parent.Panels.Estrutura.Minimizar)
-local Farmador = require(script.Parent.Scripts.Automacao.Farmador)
-local AutoMaterial = require(script.Parent.Scripts.Automacao.AutoMaterial)
 local SeletorMateriais = require(script.Parent.Panels.Componentes.SeletorMateriais)
 local SeletorIlhas = require(script.Parent.Panels.Componentes.SeletorIlhas)
+
+-- AUTOMAÇÃO
+local Farmador = require(script.Parent.Scripts.Automacao.Farmador)
+local AutoMaterial = require(script.Parent.Scripts.Automacao.AutoMaterial)
 
 -- SISTEMAS
 local Navegacao = require(script.Parent.Sistemas.Navegacao)
@@ -42,14 +43,11 @@ local Menu = Sidebar.Criar(Janela, Cores)
 local NavegacaoSistema = Navegacao.Criar(Conteudo, Cores)
 local Paginas = NavegacaoSistema.Paginas
 
+-- APRESENTAÇÃO DAS PÁGINAS
 local function CriarApresentacao(Pagina, Titulo, Descricao)
-    if not Pagina then
-        warn("Página não encontrada:", Titulo)
-        return
-    end
+    if not Pagina then return end
 
     local TextoTitulo = Instance.new("TextLabel")
-    TextoTitulo.Name = "TituloPagina"
     TextoTitulo.Size = UDim2.new(1, -20, 0, 35)
     TextoTitulo.Position = UDim2.fromOffset(10, 15)
     TextoTitulo.BackgroundTransparency = 1
@@ -61,7 +59,6 @@ local function CriarApresentacao(Pagina, Titulo, Descricao)
     TextoTitulo.Parent = Pagina
 
     local TextoDescricao = Instance.new("TextLabel")
-    TextoDescricao.Name = "DescricaoPagina"
     TextoDescricao.Size = UDim2.new(1, -20, 0, 45)
     TextoDescricao.Position = UDim2.fromOffset(10, 52)
     TextoDescricao.BackgroundTransparency = 1
@@ -75,17 +72,16 @@ local function CriarApresentacao(Pagina, Titulo, Descricao)
     TextoDescricao.Parent = Pagina
 end
 
-CriarApresentacao(Paginas.Inicio, "Bem-vindo ao SHADOW GARDEN", "Painel principal. Seu próximo passo começa aqui.")
-CriarApresentacao(Paginas.Farm, "Farm", "Selecione materiais e controle o farm automático.")
-CriarApresentacao(Paginas.Combate, "Combate", "Recursos relacionados ao combate.")
+CriarApresentacao(Paginas.Inicio, "Bem-vindo ao Shadow Garden", "Painel principal.")
+CriarApresentacao(Paginas.Farm, "Farm", "Materiais e experiência.")
+CriarApresentacao(Paginas.Combate, "Combate", "Recursos de combate.")
 CriarApresentacao(Paginas.Teleporte, "Teleporte", "Selecione seu destino.")
 CriarApresentacao(Paginas.Inventario, "Inventário", "Organização do inventário.")
 CriarApresentacao(Paginas.Missoes, "Missões", "Acompanhe suas missões.")
 
--- CONFIGURAÇÕES
 Configuracoes.Criar(Paginas.Configuracoes, Cores)
 
--- SELETOR DE MATERIAIS E FARM AUTOMÁTICO
+-- SELETOR DE MATERIAIS
 local SistemaMateriais = SeletorMateriais.Criar(
     Paginas.Farm,
     Cores,
@@ -94,60 +90,20 @@ local SistemaMateriais = SeletorMateriais.Criar(
     end
 )
 
-AutoMaterial.Iniciar(SistemaMateriais, Farmador.Farmar, Farmador.Parar)
-
--- BOTÃO DE AUTO FARM
-local BotaoAuto = Instance.new("TextButton")
-BotaoAuto.Name = "BotaoLigarAuto"
-BotaoAuto.Size = UDim2.fromOffset(260, 40)
-BotaoAuto.Position = UDim2.fromOffset(10, 225)
-BotaoAuto.BackgroundColor3 = Cores.RoxoNeon
-BotaoAuto.BorderSizePixel = 0
-BotaoAuto.TextColor3 = Color3.new(1, 1, 1)
-BotaoAuto.TextSize = 14
-BotaoAuto.Font = Enum.Font.GothamBold
-BotaoAuto.Text = "LIGAR AUTO FARM"
-BotaoAuto.Parent = Paginas.Farm
-Instance.new("UICorner", BotaoAuto).CornerRadius = UDim.new(0, 7)
-
-BotaoAuto.Activated:Connect(function()
-    AutoMaterial.Alternar()
-
-    if AutoMaterial.EstaAtivo() then
-        BotaoAuto.Text = "DESLIGAR AUTO FARM"
-        BotaoAuto.BackgroundColor3 = Color3.fromRGB(190, 55, 65)
-    else
-        BotaoAuto.Text = "LIGAR AUTO FARM"
-        BotaoAuto.BackgroundColor3 = Cores.RoxoNeon
-    end
-end)
-
 -- SELETOR DE ILHAS
-SeletorIlhas.Criar(
+local SistemaIlhas = SeletorIlhas.Criar(
     Paginas.Teleporte,
     Cores,
-    function(Ilha)
-        print("Ilha selecionada:", Ilha)
-    end,
-    function(Ativo)
-        print("Interruptor de teleporte:", Ativo)
-    end
+    function(Ilha) print("Ilha selecionada:", Ilha) end,
+    function(Ativo) print("Interruptor de teleporte:", Ativo) end
 )
 
--- TROCA DE CATEGORIAS
+-- NAVEGAÇÃO DE BOTÕES
 local EmTransicao = false
-
 local function TrocarCategoria(Nome)
     local PaginaNova = Paginas[Nome]
-
-    if not PaginaNova then
-        warn("Página não encontrada:", Nome)
-        return
-    end
-
-    if Nome == NavegacaoSistema.PaginaAtual or EmTransicao then
-        return
-    end
+    if not PaginaNova then return end
+    if Nome == NavegacaoSistema.PaginaAtual or EmTransicao then return end
 
     local PaginaAntiga = Paginas[NavegacaoSistema.PaginaAtual]
     EmTransicao = true
@@ -157,26 +113,74 @@ local function TrocarCategoria(Nome)
     else
         PaginaNova.Visible = true
     end
-
     NavegacaoSistema.PaginaAtual = Nome
     EmTransicao = false
 end
 
--- BOTÕES DA SIDEBAR
-local SistemaBotoes = CriadorBotoes.Criar(
-    Menu.Lista,
-    Cores,
-    NavegacaoSistema.Categorias,
-    TrocarCategoria
-)
-
+local SistemaBotoes = CriadorBotoes.Criar(Menu.Lista, Cores, NavegacaoSistema.Categorias, TrocarCategoria)
 NavegacaoSistema.TrocarPagina("Inicio")
 SistemaBotoes.Selecionar("Inicio")
 
--- MINIMIZAR
-Minimizar.Criar(ScreenGui, Janela, Cores)
+-- =========================================================
+-- ⭐ FIAÇÃO DO AUTO MATERIAL E BOTÕES DA TELA
+-- =========================================================
 
--- ANIMAÇÃO INICIAL
+AutoMaterial.Iniciar(SistemaMateriais, function(NomeMaterial)
+    Farmador.Farmar(NomeMaterial)
+end)
+
+-- Função para parar tudo (chamada pelo botão X)
+local function PararTudo()
+    AutoMaterial.Desativar()
+    if Farmador.Parar then Farmador.Parar() end
+    print("Auto Farm Parado.")
+end
+
+-- Botão de Ligar Auto
+local BotaoAuto = Instance.new("TextButton")
+BotaoAuto.Size = UDim2.fromOffset(180, 40)
+BotaoAuto.Position = UDim2.new(0, 10, 0, 240) -- Fica abaixo do seletor
+BotaoAuto.BackgroundColor3 = Cores.RoxoNeon
+BotaoAuto.TextColor3 = Color3.new(1, 1, 1)
+BotaoAuto.TextSize = 14
+BotaoAuto.Font = Enum.Font.GothamBold
+BotaoAuto.Text = "LIGAR AUTO FARM"
+BotaoAuto.Parent = Paginas.Farm
+Instance.new("UICorner", BotaoAuto).CornerRadius = UDim.new(0, 6)
+
+-- Botão X de Emergência
+local BotaoX = Instance.new("TextButton")
+BotaoX.Size = UDim2.fromOffset(40, 40)
+BotaoX.Position = UDim2.new(0, 200, 0, 240)
+BotaoX.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+BotaoX.TextColor3 = Color3.new(1, 1, 1)
+BotaoX.TextSize = 16
+BotaoX.Font = Enum.Font.GothamBold
+BotaoX.Text = "X"
+BotaoX.Parent = Paginas.Farm
+Instance.new("UICorner", BotaoX).CornerRadius = UDim.new(0, 6)
+
+-- Ações dos botões
+BotaoAuto.Activated:Connect(function()
+    AutoMaterial.Alternar()
+    if AutoMaterial.EstaAtivo() then
+        BotaoAuto.Text = "DESLIGAR AUTO"
+        BotaoAuto.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+    else
+        BotaoAuto.Text = "LIGAR AUTO FARM"
+        BotaoAuto.BackgroundColor3 = Cores.RoxoNeon
+        if Farmador.Parar then Farmador.Parar() end
+    end
+end)
+
+BotaoX.Activated:Connect(function()
+    PararTudo()
+    BotaoAuto.Text = "LIGAR AUTO FARM"
+    BotaoAuto.BackgroundColor3 = Cores.RoxoNeon
+end)
+
+-- MINIMIZAR E ANIMAÇÃO
+Minimizar.Criar(ScreenGui, Janela, Cores)
 Entrada.Executar(Janela)
 
 print("SHADOW GARDEN carregado com sucesso!")
