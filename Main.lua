@@ -1,7 +1,4 @@
 
--- THE EMINENCE
--- Sistema principal
-
 local Players = game:GetService("Players")
 
 local Player = Players.LocalPlayer
@@ -13,7 +10,7 @@ local Cores = require(script.Parent.Config.Cores)
 -- INTERFACE
 local Painel = require(script.Parent.Interface.Painel)
 local Sidebar = require(script.Parent.Interface.Sidebar)
-local Dropdown = require(script.Parent.Interface.Dropdown)
+local CriadorBotoes = require(script.Parent.Interface.Botoes)
 local Minimizar = require(script.Parent.Interface.Minimizar)
 
 -- SISTEMAS
@@ -22,8 +19,6 @@ local Configuracoes = require(script.Parent.Sistemas.Configuracoes)
 
 -- ANIMAÇÕES
 local Entrada = require(script.Parent.Animacoes.Entrada)
-local Saida = require(script.Parent.Animacoes.Saida)
-local Botoes = require(script.Parent.Animacoes.Botoes)
 local Transicoes = require(script.Parent.Animacoes.Transicoes)
 
 -- CRIAR PAINEL
@@ -39,68 +34,113 @@ local Menu = Sidebar.Criar(Janela, Cores)
 -- CRIAR NAVEGAÇÃO
 local NavegacaoSistema = Navegacao.Criar(Conteudo, Cores)
 
-local PaginaFarm = NavegacaoSistema.Paginas.Farm
-local PaginaConfiguracoes = NavegacaoSistema.Paginas.Configuracoes
+-- PÁGINAS
+local Paginas = NavegacaoSistema.Paginas
 
--- CONFIGURAÇÕES
-Configuracoes.Criar(PaginaConfiguracoes, Cores)
+-- PÁGINAS DE DEMONSTRAÇÃO
+local function CriarApresentacao(Pagina, Titulo, Descricao)
 
--- BOTÕES DE NAVEGAÇÃO
-local function CriarBotao(Nome, Ordem)
+    local TextoTitulo = Instance.new("TextLabel")
+    TextoTitulo.Name = "TituloPagina"
+    TextoTitulo.Size = UDim2.new(1, -20, 0, 35)
+    TextoTitulo.Position = UDim2.new(0, 10, 0, 15)
+    TextoTitulo.BackgroundTransparency = 1
+    TextoTitulo.Text = Titulo
+    TextoTitulo.TextColor3 = Cores.Lavanda
+    TextoTitulo.TextSize = 20
+    TextoTitulo.Font = Enum.Font.GothamBold
+    TextoTitulo.TextXAlignment = Enum.TextXAlignment.Left
+    TextoTitulo.Parent = Pagina
 
-    local Botao = Instance.new("TextButton")
+    local TextoDescricao = Instance.new("TextLabel")
+    TextoDescricao.Name = "DescricaoPagina"
+    TextoDescricao.Size = UDim2.new(1, -20, 0, 45)
+    TextoDescricao.Position = UDim2.new(0, 10, 0, 52)
+    TextoDescricao.BackgroundTransparency = 1
+    TextoDescricao.Text = Descricao
+    TextoDescricao.TextColor3 = Cores.TextoSecundario
+    TextoDescricao.TextSize = 12
+    TextoDescricao.Font = Enum.Font.Gotham
+    TextoDescricao.TextWrapped = true
+    TextoDescricao.TextXAlignment = Enum.TextXAlignment.Left
+    TextoDescricao.TextYAlignment = Enum.TextYAlignment.Top
+    TextoDescricao.Parent = Pagina
 
-    Botao.Name = "Botao_" .. Nome
-    Botao.Size = UDim2.new(1, 0, 0, 38)
-    Botao.BackgroundColor3 = Cores.FundoPainel
-    Botao.BorderSizePixel = 0
-    Botao.Text = Nome
-    Botao.TextColor3 = Cores.TextoPrincipal
-    Botao.TextSize = 13
-    Botao.Font = Enum.Font.GothamSemibold
-    Botao.LayoutOrder = Ordem
-    Botao.Parent = Menu.Lista
-
-    local Cantos = Instance.new("UICorner")
-    Cantos.CornerRadius = UDim.new(0, 7)
-    Cantos.Parent = Botao
-
-    Botoes.Aplicar(Botao, Cores)
-
-    Botao.MouseButton1Click:Connect(function()
-
-        local PaginaAntiga = NavegacaoSistema.PaginaAtual
-            and NavegacaoSistema.Paginas[NavegacaoSistema.PaginaAtual]
-
-        local PaginaNova = NavegacaoSistema.Paginas[Nome]
-
-        if PaginaNova then
-            Transicoes.Executar(PaginaAntiga, PaginaNova)
-            NavegacaoSistema.PaginaAtual = Nome
-        end
-    end)
-
-    return Botao
 end
 
-CriarBotao("Farm", 1)
-CriarBotao("Configuracoes", 2)
+CriarApresentacao(
+    Paginas.Inicio,
+    "Bem-vindo ao The Eminence",
+    "Painel principal. Seu próximo passo começa aqui."
+)
 
--- DROPDOWN DE EXEMPLO
-Dropdown.Criar(
-    PaginaFarm,
+CriarApresentacao(
+    Paginas.Farm,
+    "Farm",
+    "Em breve: ferramentas e funções de farm."
+)
+
+CriarApresentacao(
+    Paginas.Combate,
+    "Combate",
+    "Em breve: recursos relacionados ao combate."
+)
+
+CriarApresentacao(
+    Paginas.Teleporte,
+    "Teleporte",
+    "Em breve: opções de localização e teleporte."
+)
+
+CriarApresentacao(
+    Paginas.Inventario,
+    "Inventário",
+    "Em breve: recursos para organizar seu inventário."
+)
+
+CriarApresentacao(
+    Paginas.Missoes,
+    "Missões",
+    "Em breve: ferramentas para acompanhar missões."
+)
+
+-- CONFIGURAÇÕES
+Configuracoes.Criar(Paginas.Configuracoes, Cores)
+
+-- BOTÕES DA SIDEBAR
+local SistemaBotoes = CriadorBotoes.Criar(
+    Menu.Lista,
     Cores,
-    "Selecionar categoria",
-    {"Materiais", "Outros"},
-    function(Escolha)
-        print("Selecionado:", Escolha)
+    NavegacaoSistema.Categorias,
+
+    function(Nome)
+
+        local PaginaAntiga =
+            Paginas[NavegacaoSistema.PaginaAtual]
+
+        local PaginaNova = Paginas[Nome]
+
+        if not PaginaNova then
+            return
+        end
+
+        if Nome == NavegacaoSistema.PaginaAtual then
+            return
+        end
+
+        Transicoes.Executar(PaginaAntiga, PaginaNova)
+
+        NavegacaoSistema.PaginaAtual = Nome
+
     end
 )
+
+SistemaBotoes.Selecionar("Inicio")
 
 -- MINIMIZAR
 Minimizar.Criar(ScreenGui, Janela, Cores)
 
--- ANIMAÇÃO DE ENTRADA
+-- ANIMAÇÃO INICIAL
 Entrada.Executar(Janela)
 
-print("THE EMINENCE carregado!")
+print("THE EMINENCE carregado com sucesso!")
