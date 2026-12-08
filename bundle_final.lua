@@ -325,27 +325,27 @@ return (function(oldRequire, ...)
         local PlayerGui = Player:WaitForChild("PlayerGui")
 
         -- CONFIGURAÇÕES
-        local Cores = require(script.Parent.Config.Cores)
+        local Cores = require("Config/Cores")
 
         -- INTERFACE
-        local Painel = require(script.Parent.Panels.Estrutura.Painel)
-        local Sidebar = require(script.Parent.Panels.Estrutura.Sidebar)
-        local CriadorBotoes = require(script.Parent.Panels.Componentes.Botoes)
-        local Minimizar = require(script.Parent.Panels.Estrutura.Minimizar)
-        local SeletorMateriais = require(script.Parent.Panels.Componentes.SeletorMateriais)
-        local SeletorIlhas = require(script.Parent.Panels.Componentes.SeletorIlhas)
+        local Painel = require("Panels/Estrutura/Painel")
+        local Sidebar = require("Panels/Estrutura/Sidebar")
+        local CriadorBotoes = require("Panels/Componentes/Botoes")
+        local Minimizar = require("Panels/Estrutura/Minimizar")
+        local SeletorMateriais = require("Panels/Componentes/SeletorMateriais")
+        local SeletorIlhas = require("Panels/Componentes/SeletorIlhas")
 
         -- AUTOMAÇÃO
-        local Farmador = require(script.Parent.Scripts.Automacao.Farmador)
-        local AutoMaterial = require(script.Parent.Scripts.Automacao.AutoMaterial)
+        local Farmador = require("Scripts/Automacao/Farmador")
+        local AutoMaterial = require("Scripts/Automacao/AutoMaterial")
 
         -- SISTEMAS
-        local Navegacao = require(script.Parent.Sistemas.Navegacao)
-        local Configuracoes = require(script.Parent.Sistemas.Configuracoes)
+        local Navegacao = require("Sistemas/Navegacao")
+        local Configuracoes = require("Sistemas/Configuracoes")
 
         -- ANIMAÇÕES
-        local Entrada = require(script.Parent.Animacoes.Entrada)
-        local Transicoes = require(script.Parent.Animacoes.Transicoes)
+        local Entrada = require("Animacoes/Entrada")
+        local Transicoes = require("Animacoes/Transicoes")
 
         -- CRIAR PAINEL
         local Interface = Painel.Criar(PlayerGui, Cores)
@@ -1911,7 +1911,7 @@ return (function(oldRequire, ...)
         local Players = game:GetService("Players")
         local TweenService = game:GetService("TweenService")
 
-        local MapaDrops = require(script.Parent.MapaDrops)
+        local MapaDrops = require("MapaDrops")
         local LocalPlayer = Players.LocalPlayer
 
         local Farmador = {}
