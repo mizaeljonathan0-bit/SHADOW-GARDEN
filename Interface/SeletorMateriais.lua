@@ -2,9 +2,7 @@ local SeletorMateriais = {}
 
 SeletorMateriais.Materiais = {
     -- COMUNS
-    "Blasting Charge", "Braided Rope", "Dyed Silk", "Iron Rivets",
-    "Silver Thread", "Wolfbane Tincture", "Wood",
-
+    "Raw Metal", "Hemp Rope", "Canvas Scrap", "Pine Tar", "Seashell",
     -- INCOMUNS
     "Coral Bead", "Frostforged Iron", "Gold Leaf", "Haunted Alloy",
     "Salted Sharkskin", "Sun-Etched Tablet", "Tempered Glass",
