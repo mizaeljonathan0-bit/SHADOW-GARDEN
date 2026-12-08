@@ -205,36 +205,67 @@ return (function(oldRequire, ...)
         
         local TweenService = game:GetService("TweenService")
         
+        local Duracao = 0.22
+        local EmTransicao = false
+        
         function Transicoes.Executar(PaginaAntiga, PaginaNova)
         
+            if EmTransicao then
+                return
+            end
+        
+            if not PaginaNova or PaginaAntiga == PaginaNova then
+                return
+            end
+        
+            EmTransicao = true
+        
+            local Info = TweenInfo.new(
+                Duracao,
+                Enum.EasingStyle.Quint,
+                Enum.EasingDirection.Out
+            )
+        
+            -- SAÍDA DA PÁGINA ATUAL
+        
             if PaginaAntiga then
+        
+                local PosicaoOriginal = PaginaAntiga.Position
+        
                 local Saida = TweenService:Create(
                     PaginaAntiga,
-                    TweenInfo.new(0.15),
+                    Info,
                     {
-                        BackgroundTransparency = 1
+                        Position = PosicaoOriginal + UDim2.fromOffset(-18, 0)
                     }
                 )
         
                 Saida:Play()
                 Saida.Completed:Wait()
+        
                 PaginaAntiga.Visible = false
+                PaginaAntiga.Position = PosicaoOriginal
             end
         
-            if PaginaNova then
-                PaginaNova.Visible = true
-                PaginaNova.BackgroundTransparency = 1
+            -- ENTRADA DA NOVA PÁGINA
         
-                local Entrada = TweenService:Create(
-                    PaginaNova,
-                    TweenInfo.new(0.2),
-                    {
-                        BackgroundTransparency = 0
-                    }
-                )
+            local PosicaoOriginal = PaginaNova.Position
         
-                Entrada:Play()
-            end
+            PaginaNova.Position = PosicaoOriginal + UDim2.fromOffset(18, 0)
+            PaginaNova.Visible = true
+        
+            local Entrada = TweenService:Create(
+                PaginaNova,
+                Info,
+                {
+                    Position = PosicaoOriginal
+                }
+            )
+        
+            Entrada:Play()
+            Entrada.Completed:Wait()
+        
+            EmTransicao = false
         end
         
         return Transicoes
@@ -285,11 +316,14 @@ return (function(oldRequire, ...)
         
         local Dropdown = {}
         
+        local TweenService = game:GetService("TweenService")
+        
         function Dropdown.Criar(Pai, Cores, Nome, Opcoes, Callback)
         
             local Selecionado = nil
             local Aberto = false
         
+            -- CONTAINER
             local Container = Instance.new("Frame")
             Container.Name = "Dropdown_" .. Nome
             Container.Size = UDim2.new(1, 0, 0, 42)
@@ -297,60 +331,149 @@ return (function(oldRequire, ...)
             Container.ClipsDescendants = false
             Container.Parent = Pai
         
+            -- BOTÃO PRINCIPAL
             local Botao = Instance.new("TextButton")
             Botao.Name = "BotaoDropdown"
             Botao.Size = UDim2.new(1, 0, 0, 42)
-            Botao.BackgroundColor3 = Cores.FundoSecundario
+            Botao.BackgroundColor3 = Color3.fromRGB(20, 16, 27)
             Botao.BorderSizePixel = 0
-            Botao.Text = Nome .. "   ▼"
-            Botao.TextColor3 = Cores.Lavanda
-            Botao.TextSize = 13
-            Botao.Font = Enum.Font.GothamBold
+            Botao.Text = ""
+            Botao.AutoButtonColor = false
             Botao.Parent = Container
         
             local Cantos = Instance.new("UICorner")
             Cantos.CornerRadius = UDim.new(0, 8)
             Cantos.Parent = Botao
         
+            local Borda = Instance.new("UIStroke")
+            Borda.Color = Cores.RoxoEscuro
+            Borda.Thickness = 1
+            Borda.Transparency = 0.35
+            Borda.Parent = Botao
+        
+            -- TEXTO
+            local Texto = Instance.new("TextLabel")
+            Texto.Name = "TextoSelecionado"
+            Texto.Size = UDim2.new(1, -55, 1, 0)
+            Texto.Position = UDim2.new(0, 14, 0, 0)
+            Texto.BackgroundTransparency = 1
+            Texto.Text = Nome
+            Texto.TextColor3 = Cores.Lavanda
+            Texto.TextSize = 13
+            Texto.Font = Enum.Font.GothamSemibold
+            Texto.TextXAlignment = Enum.TextXAlignment.Left
+            Texto.Parent = Botao
+        
+            -- SETA
+            local Seta = Instance.new("TextLabel")
+            Seta.Size = UDim2.fromOffset(30, 42)
+            Seta.Position = UDim2.new(1, -35, 0, 0)
+            Seta.BackgroundTransparency = 1
+            Seta.Text = "▼"
+            Seta.TextColor3 = Cores.RoxoNeon
+            Seta.TextSize = 13
+            Seta.Font = Enum.Font.GothamBold
+            Seta.Parent = Botao
+        
+            -- LISTA
             local Lista = Instance.new("Frame")
             Lista.Name = "ListaOpcoes"
             Lista.Size = UDim2.new(1, 0, 0, 0)
             Lista.Position = UDim2.new(0, 0, 0, 47)
-            Lista.BackgroundColor3 = Cores.FundoPainel
+            Lista.BackgroundColor3 = Color3.fromRGB(17, 13, 23)
             Lista.BorderSizePixel = 0
             Lista.ClipsDescendants = true
+            Lista.Visible = true
             Lista.Parent = Container
         
             local ListaCantos = Instance.new("UICorner")
             ListaCantos.CornerRadius = UDim.new(0, 8)
             ListaCantos.Parent = Lista
         
+            local ListaBorda = Instance.new("UIStroke")
+            ListaBorda.Color = Cores.RoxoEscuro
+            ListaBorda.Thickness = 1
+            ListaBorda.Transparency = 0.4
+            ListaBorda.Parent = Lista
+        
             local Layout = Instance.new("UIListLayout")
             Layout.SortOrder = Enum.SortOrder.LayoutOrder
             Layout.Parent = Lista
         
+            -- ATUALIZAR
             local function Atualizar()
-                local Altura = Aberto and (#Opcoes * 34) or 0
-                Lista.Size = UDim2.new(1, 0, 0, Altura)
-                Container.Size = UDim2.new(1, 0, 0, Aberto and (47 + Altura) or 42)
-                Botao.Text = Nome .. (Selecionado and ": " .. Selecionado or "") .. (Aberto and "   ▲" or "   ▼")
+        
+                local Altura = Aberto and (#Opcoes * 36) or 0
+        
+                local Tamanho = Aberto and (47 + Altura) or 42
+        
+                TweenService:Create(
+                    Container,
+                    TweenInfo.new(0.2, Enum.EasingStyle.Quint),
+                    {
+                        Size = UDim2.new(1, 0, 0, Tamanho)
+                    }
+                ):Play()
+        
+                TweenService:Create(
+                    Lista,
+                    TweenInfo.new(0.2, Enum.EasingStyle.Quint),
+                    {
+                        Size = UDim2.new(1, 0, 0, Altura)
+                    }
+                ):Play()
+        
+                Seta.Text = Aberto and "▲" or "▼"
+        
+                if Selecionado then
+                    Texto.Text = Selecionado
+                else
+                    Texto.Text = Nome
+                end
             end
         
-            for _, Opcao in ipairs(Opcoes) do
+            -- CRIAR OPÇÕES
+            for Indice, Opcao in ipairs(Opcoes) do
+        
                 local Item = Instance.new("TextButton")
-                Item.Name = "Opcao_" .. tostring(Opcao)
-                Item.Size = UDim2.new(1, 0, 0, 34)
-                Item.BackgroundColor3 = Cores.FundoPainel
+                Item.Name = "Opcao_" .. tostring(Indice)
+                Item.Size = UDim2.new(1, 0, 0, 36)
+                Item.BackgroundColor3 = Lista.BackgroundColor3
                 Item.BorderSizePixel = 0
-                Item.Text = tostring(Opcao)
+                Item.AutoButtonColor = false
+                Item.Text = "   " .. tostring(Opcao)
                 Item.TextColor3 = Cores.TextoPrincipal
                 Item.TextSize = 12
                 Item.Font = Enum.Font.Gotham
+                Item.TextXAlignment = Enum.TextXAlignment.Left
+                Item.LayoutOrder = Indice
                 Item.Parent = Lista
         
+                Item.MouseEnter:Connect(function()
+                    TweenService:Create(
+                        Item,
+                        TweenInfo.new(0.15),
+                        {
+                            BackgroundColor3 = Cores.RoxoEscuro
+                        }
+                    ):Play()
+                end)
+        
+                Item.MouseLeave:Connect(function()
+                    TweenService:Create(
+                        Item,
+                        TweenInfo.new(0.15),
+                        {
+                            BackgroundColor3 = Lista.BackgroundColor3
+                        }
+                    ):Play()
+                end)
+        
                 Item.MouseButton1Click:Connect(function()
+        
                     Selecionado = tostring(Opcao)
                     Aberto = false
+        
                     Atualizar()
         
                     if Callback then
@@ -359,6 +482,7 @@ return (function(oldRequire, ...)
                 end)
             end
         
+            -- ABRIR E FECHAR
             Botao.MouseButton1Click:Connect(function()
                 Aberto = not Aberto
                 Atualizar()
@@ -366,6 +490,7 @@ return (function(oldRequire, ...)
         
             return {
                 Container = Container,
+                Botao = Botao,
         
                 GetSelecionado = function()
                     return Selecionado
@@ -391,28 +516,37 @@ return (function(oldRequire, ...)
         
             local Sistema = {}
         
+            local UserInputService = game:GetService("UserInputService")
+        
+            -- BOTÃO DE MINIMIZAR
+        
             local Botao = Instance.new("TextButton")
             Botao.Name = "BotaoMinimizar"
-            Botao.Size = UDim2.new(0, 32, 0, 32)
+            Botao.Size = UDim2.fromOffset(32, 32)
             Botao.Position = UDim2.new(1, -45, 0, 12)
             Botao.BackgroundColor3 = Cores.FundoSecundario
             Botao.Text = "—"
             Botao.TextColor3 = Cores.RoxoNeon
             Botao.TextSize = 20
             Botao.Font = Enum.Font.GothamBold
+            Botao.AutoButtonColor = true
             Botao.Parent = Janela
         
             local BotaoCantos = Instance.new("UICorner")
             BotaoCantos.CornerRadius = UDim.new(1, 0)
             BotaoCantos.Parent = Botao
         
+            -- BOLINHA FLUTUANTE
+        
             local Bolinha = Instance.new("ImageButton")
             Bolinha.Name = "BotaoFlutuante"
-            Bolinha.Size = UDim2.new(0, 58, 0, 58)
+            Bolinha.Size = UDim2.fromOffset(58, 58)
             Bolinha.Position = UDim2.new(0.5, -29, 0.5, -29)
             Bolinha.BackgroundColor3 = Cores.FundoPrincipal
-            Bolinha.Image = ""
+            Bolinha.BorderSizePixel = 0
+            Bolinha.Image = "rbxassetid://16372539870"
             Bolinha.Visible = false
+            Bolinha.AutoButtonColor = false
             Bolinha.Parent = ScreenGui
         
             local BolinhaCantos = Instance.new("UICorner")
@@ -424,7 +558,10 @@ return (function(oldRequire, ...)
             Borda.Thickness = 2
             Borda.Parent = Bolinha
         
+            -- LOGO TEMPORÁRIA
+        
             local Logo = Instance.new("TextLabel")
+            Logo.Name = "LogoTemporaria"
             Logo.Size = UDim2.new(1, 0, 1, 0)
             Logo.BackgroundTransparency = 1
             Logo.Text = "TE"
@@ -433,57 +570,94 @@ return (function(oldRequire, ...)
             Logo.Font = Enum.Font.GothamBold
             Logo.Parent = Bolinha
         
-            local Arrastando = false
-            local MovimentoInicial
-            local PosicaoInicial
+            -- MINIMIZAR
         
             Botao.MouseButton1Click:Connect(function()
                 Janela.Visible = false
                 Bolinha.Visible = true
             end)
         
-            Bolinha.MouseButton1Click:Connect(function()
-                if not Arrastando then
-                    Janela.Visible = true
-                    Bolinha.Visible = false
-                end
-            end)
+            -- SISTEMA DE ARRASTAR
+        
+            local Arrastando = false
+            local FoiArrastada = false
+        
+            local EntradaAtiva = nil
+            local PosicaoInicial = nil
+            local MovimentoInicial = nil
         
             Bolinha.InputBegan:Connect(function(Input)
+        
                 if Input.UserInputType == Enum.UserInputType.MouseButton1
                 or Input.UserInputType == Enum.UserInputType.Touch then
         
                     Arrastando = true
+                    FoiArrastada = false
+        
+                    EntradaAtiva = Input
                     MovimentoInicial = Input.Position
-                    PosicaoInicial = Bolinha.Position
-        
-                    Input.Changed:Connect(function()
-                        if Input.UserInputState == Enum.UserInputState.End then
-                            Arrastando = false
-                        end
-                    end)
+                    PosicaoInicial = Bolinha.AbsolutePosition
                 end
             end)
         
-            Bolinha.InputChanged:Connect(function(Input)
-                if Input.UserInputType == Enum.UserInputType.MouseMovement
-                or Input.UserInputType == Enum.UserInputType.Touch then
+            UserInputService.InputChanged:Connect(function(Input)
         
-                    MovimentoInicial = MovimentoInicial or Input.Position
+                if not Arrastando or not MovimentoInicial then
+                    return
                 end
-            end)
         
-            game:GetService("UserInputService").InputChanged:Connect(function(Input)
-                if Arrastando and MovimentoInicial and PosicaoInicial then
+                local MovimentoValido =
+                    Input.UserInputType == Enum.UserInputType.MouseMovement
+                    or Input == EntradaAtiva
+        
+                if MovimentoValido then
+        
                     local Delta = Input.Position - MovimentoInicial
         
-                    Bolinha.Position = UDim2.new(
-                        PosicaoInicial.X.Scale,
-                        PosicaoInicial.X.Offset + Delta.X,
-                        PosicaoInicial.Y.Scale,
-                        PosicaoInicial.Y.Offset + Delta.Y
+                    if Delta.Magnitude > 5 then
+                        FoiArrastada = true
+                    end
+        
+                    local Camera = workspace.CurrentCamera
+                    if not Camera then return end
+        
+                    local Tela = Camera.ViewportSize
+                    local Tamanho = Bolinha.AbsoluteSize
+        
+                    local X = math.clamp(
+                        PosicaoInicial.X + Delta.X,
+                        0,
+                        Tela.X - Tamanho.X
                     )
+        
+                    local Y = math.clamp(
+                        PosicaoInicial.Y + Delta.Y,
+                        0,
+                        Tela.Y - Tamanho.Y
+                    )
+        
+                    Bolinha.Position = UDim2.fromOffset(X, Y)
                 end
+            end)
+        
+            -- ABRIR OU FINALIZAR ARRASTO
+        
+            UserInputService.InputEnded:Connect(function(Input)
+        
+                if not Arrastando or Input ~= EntradaAtiva then
+                    return
+                end
+        
+                Arrastando = false
+        
+                if not FoiArrastada then
+                    Janela.Visible = true
+                    Bolinha.Visible = false
+                end
+        
+                EntradaAtiva = nil
+                MovimentoInicial = nil
+                PosicaoInicial = nil
             end)
         
             Sistema.Bolinha = Bolinha
@@ -512,60 +686,110 @@ return (function(oldRequire, ...)
             ScreenGui.Name = "TheEminence"
             ScreenGui.ResetOnSpawn = false
             ScreenGui.IgnoreGuiInset = true
+            ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
             ScreenGui.Parent = PlayerGui
         
+            -- JANELA PRINCIPAL
             local Janela = Instance.new("Frame")
             Janela.Name = "JanelaPrincipal"
-            Janela.Size = UDim2.new(0, 720, 0, 460)
-            Janela.Position = UDim2.new(0.5, -360, 0.5, -230)
-            Janela.BackgroundColor3 = Cores.FundoPrincipal
+            Janela.AnchorPoint = Vector2.new(0.5, 0.5)
+            Janela.BackgroundColor3 = Color3.fromRGB(9, 9, 11)
             Janela.BorderSizePixel = 0
+            Janela.ClipsDescendants = true
             Janela.Parent = ScreenGui
         
-            local Limites = Instance.new("UISizeConstraint")
-            Limites.MinSize = Vector2.new(340, 300)
-            Limites.MaxSize = Vector2.new(900, 600)
-            Limites.Parent = Janela
-        
+            -- CANTOS
             local Cantos = Instance.new("UICorner")
             Cantos.CornerRadius = UDim.new(0, 12)
             Cantos.Parent = Janela
         
+            -- BORDA NEON
             local Borda = Instance.new("UIStroke")
             Borda.Color = Cores.RoxoNeon
             Borda.Thickness = 1.5
-            Borda.Transparency = 0.1
+            Borda.Transparency = 0.12
             Borda.Parent = Janela
         
+            -- CABEÇALHO
+            local Cabecalho = Instance.new("Frame")
+            Cabecalho.Name = "Cabecalho"
+            Cabecalho.Size = UDim2.new(1, -190, 0, 65)
+            Cabecalho.Position = UDim2.new(0, 190, 0, 0)
+            Cabecalho.BackgroundColor3 = Color3.fromRGB(9, 9, 11)
+            Cabecalho.BorderSizePixel = 0
+            Cabecalho.Parent = Janela
+        
+            -- TÍTULO
             local Titulo = Instance.new("TextLabel")
             Titulo.Name = "Titulo"
-            Titulo.Size = UDim2.new(1, -30, 0, 55)
-            Titulo.Position = UDim2.new(0, 20, 0, 5)
+            Titulo.Size = UDim2.new(1, -80, 1, 0)
+            Titulo.Position = UDim2.new(0, 15, 0, 0)
             Titulo.BackgroundTransparency = 1
             Titulo.Text = "THE EMINENCE"
             Titulo.TextColor3 = Cores.Lavanda
-            Titulo.TextSize = 24
+            Titulo.TextSize = 22
             Titulo.Font = Enum.Font.GothamBold
-            Titulo.TextXAlignment = Enum.TextXAlignment.Left
-            Titulo.Parent = Janela
+            Titulo.TextXAlignment = Enum.TextXAlignment.Center
+            Titulo.Parent = Cabecalho
         
+            -- LINHA DIVISÓRIA
             local Linha = Instance.new("Frame")
             Linha.Name = "LinhaTitulo"
-            Linha.Size = UDim2.new(1, -30, 0, 1)
-            Linha.Position = UDim2.new(0, 15, 0, 65)
+            Linha.Size = UDim2.new(1, -15, 0, 1)
+            Linha.Position = UDim2.new(0, 10, 1, -1)
             Linha.BackgroundColor3 = Cores.RoxoEscuro
+            Linha.BackgroundTransparency = 0.2
             Linha.BorderSizePixel = 0
-            Linha.Parent = Janela
+            Linha.Parent = Cabecalho
         
+            -- ÁREA DE CONTEÚDO
             local Conteudo = Instance.new("Frame")
             Conteudo.Name = "Conteudo"
-            Conteudo.Size = UDim2.new(1, -20, 1, -85)
-            Conteudo.Position = UDim2.new(0, 10, 0, 75)
-            Conteudo.BackgroundTransparency = 1
+            Conteudo.Size = UDim2.new(1, -200, 1, -75)
+            Conteudo.Position = UDim2.new(0, 190, 0, 70)
+            Conteudo.BackgroundColor3 = Color3.fromRGB(9, 9, 11)
+            Conteudo.BackgroundTransparency = 0
+            Conteudo.BorderSizePixel = 0
+            Conteudo.ClipsDescendants = true
             Conteudo.Parent = Janela
         
+            -- ADAPTAÇÃO AUTOMÁTICA
+            local Camera = workspace.CurrentCamera
+        
+            local function AtualizarTamanho()
+        
+                if not Camera then
+                    return
+                end
+        
+                local Tela = Camera.ViewportSize
+        
+                local Largura = math.floor(
+                    math.min(Tela.X * 0.94, 900)
+                )
+        
+                local Altura = math.floor(
+                    math.min(Tela.Y * 0.78, 600)
+                )
+        
+                Largura = math.max(300, Largura)
+                Altura = math.max(260, Altura)
+        
+                Janela.Size = UDim2.fromOffset(Largura, Altura)
+                Janela.Position = UDim2.fromScale(0.5, 0.5)
+            end
+        
+            AtualizarTamanho()
+        
+            Camera:GetPropertyChangedSignal("ViewportSize"):Connect(
+                AtualizarTamanho
+            )
+        
+            -- REFERÊNCIAS DOS ELEMENTOS
             Painel.ScreenGui = ScreenGui
             Painel.Janela = Janela
+            Painel.Cabecalho = Cabecalho
+            Painel.Titulo = Titulo
             Painel.Conteudo = Conteudo
         
             return Painel
@@ -587,43 +811,68 @@ return (function(oldRequire, ...)
         
         function Sidebar.Criar(Painel, Cores)
         
+            -- BARRA LATERAL
             local Barra = Instance.new("Frame")
             Barra.Name = "Sidebar"
             Barra.Size = UDim2.new(0, 175, 1, -10)
             Barra.Position = UDim2.new(0, 5, 0, 5)
-            Barra.BackgroundColor3 = Cores.FundoSecundario
+            Barra.BackgroundColor3 = Color3.fromRGB(13, 11, 18)
             Barra.BorderSizePixel = 0
             Barra.Parent = Painel
         
             local Cantos = Instance.new("UICorner")
-            Cantos.CornerRadius = UDim.new(0, 10)
+            Cantos.CornerRadius = UDim.new(0, 9)
             Cantos.Parent = Barra
         
+            -- IMAGEM DO TOPO
+            local Imagem = Instance.new("ImageLabel")
+            Imagem.Name = "ImagemLogo"
+            Imagem.Size = UDim2.fromOffset(88, 88)
+            Imagem.Position = UDim2.new(0.5, -44, 0, 20)
+            Imagem.BackgroundColor3 = Cores.FundoPainel
+            Imagem.BackgroundTransparency = 0
+            Imagem.Image = "rbxassetid://16372539870"
+            Imagem.ScaleType = Enum.ScaleType.Crop
+            Imagem.Parent = Barra
+        
+            local ImagemCantos = Instance.new("UICorner")
+            ImagemCantos.CornerRadius = UDim.new(0, 9)
+            ImagemCantos.Parent = Imagem
+        
+            -- NOME ABAIXO DA IMAGEM
+            local Nome = Instance.new("TextLabel")
+            Nome.Name = "NomeLogo"
+            Nome.Size = UDim2.new(1, -12, 0, 28)
+            Nome.Position = UDim2.new(0, 6, 0, 115)
+            Nome.BackgroundTransparency = 1
+            Nome.Text = "THE EMINENCE"
+            Nome.TextColor3 = Cores.Lavanda
+            Nome.TextSize = 12
+            Nome.Font = Enum.Font.GothamBold
+            Nome.TextXAlignment = Enum.TextXAlignment.Center
+            Nome.Parent = Barra
+        
+            -- LINHA DIVISÓRIA
             local Separador = Instance.new("Frame")
             Separador.Name = "Separador"
-            Separador.Size = UDim2.new(0, 1, 1, -20)
-            Separador.Position = UDim2.new(1, 0, 0, 10)
+            Separador.Size = UDim2.new(1, -24, 0, 1)
+            Separador.Position = UDim2.new(0, 12, 0, 153)
             Separador.BackgroundColor3 = Cores.RoxoEscuro
+            Separador.BackgroundTransparency = 0.1
             Separador.BorderSizePixel = 0
             Separador.Parent = Barra
         
-            local Logo = Instance.new("TextLabel")
-            Logo.Name = "Logo"
-            Logo.Size = UDim2.new(1, -20, 0, 65)
-            Logo.Position = UDim2.new(0, 10, 0, 10)
-            Logo.BackgroundTransparency = 1
-            Logo.Text = "THE\nEMINENCE"
-            Logo.TextColor3 = Cores.Lavanda
-            Logo.TextSize = 19
-            Logo.Font = Enum.Font.GothamBold
-            Logo.TextWrapped = true
-            Logo.Parent = Barra
-        
-            local Lista = Instance.new("Frame")
+            -- LISTA DE CATEGORIAS
+            local Lista = Instance.new("ScrollingFrame")
             Lista.Name = "ListaCategorias"
-            Lista.Size = UDim2.new(1, -20, 1, -100)
-            Lista.Position = UDim2.new(0, 10, 0, 85)
+            Lista.Size = UDim2.new(1, -16, 1, -170)
+            Lista.Position = UDim2.new(0, 8, 0, 165)
             Lista.BackgroundTransparency = 1
+            Lista.BorderSizePixel = 0
+            Lista.ScrollBarThickness = 2
+            Lista.ScrollBarImageColor3 = Cores.RoxoNeon
+            Lista.CanvasSize = UDim2.new(0, 0, 0, 0)
+            Lista.AutomaticCanvasSize = Enum.AutomaticSize.Y
             Lista.Parent = Barra
         
             local Layout = Instance.new("UIListLayout")
@@ -632,6 +881,8 @@ return (function(oldRequire, ...)
             Layout.Parent = Lista
         
             Sidebar.Barra = Barra
+            Sidebar.Imagem = Imagem
+            Sidebar.Nome = Nome
             Sidebar.Lista = Lista
         
             return Sidebar
@@ -783,11 +1034,16 @@ return (function(oldRequire, ...)
             Titulo.TextXAlignment = Enum.TextXAlignment.Left
             Titulo.Parent = Pagina
         
-            local Lista = Instance.new("Frame")
+            local Lista = Instance.new("ScrollingFrame")
             Lista.Name = "ListaOpcoes"
             Lista.Size = UDim2.new(1, -20, 1, -60)
             Lista.Position = UDim2.new(0, 10, 0, 50)
             Lista.BackgroundTransparency = 1
+            Lista.BorderSizePixel = 0
+            Lista.ScrollBarThickness = 3
+            Lista.ScrollBarImageColor3 = Cores.RoxoNeon
+            Lista.AutomaticCanvasSize = Enum.AutomaticSize.Y
+            Lista.CanvasSize = UDim2.new(0, 0, 0, 0)
             Lista.Parent = Pagina
         
             local Layout = Instance.new("UIListLayout")
@@ -795,22 +1051,63 @@ return (function(oldRequire, ...)
             Layout.SortOrder = Enum.SortOrder.LayoutOrder
             Layout.Parent = Lista
         
-            function Sistema.CriarOpcao(Nome, Descricao)
+            local Opcoes = {
+                {
+                    Nome = "Idioma",
+                    Descricao = "Idioma da interface",
+                    Simbolo = "A"
+                },
+                {
+                    Nome = "Tema",
+                    Descricao = "Personalização visual",
+                    Simbolo = "✦"
+                },
+                {
+                    Nome = "Efeitos",
+                    Descricao = "Efeitos visuais do painel",
+                    Simbolo = "✧"
+                }
+            }
+        
+            function Sistema.CriarOpcao(Nome, Descricao, Simbolo, Ordem)
         
                 local Opcao = Instance.new("Frame")
                 Opcao.Name = Nome
-                Opcao.Size = UDim2.new(1, 0, 0, 55)
+                Opcao.Size = UDim2.new(1, -5, 0, 65)
                 Opcao.BackgroundColor3 = Cores.FundoSecundario
                 Opcao.BorderSizePixel = 0
+                Opcao.LayoutOrder = Ordem or 1
                 Opcao.Parent = Lista
         
                 local Cantos = Instance.new("UICorner")
-                Cantos.CornerRadius = UDim.new(0, 8)
+                Cantos.CornerRadius = UDim.new(0, 9)
                 Cantos.Parent = Opcao
         
+                local Borda = Instance.new("UIStroke")
+                Borda.Color = Cores.RoxoEscuro
+                Borda.Thickness = 1
+                Borda.Transparency = 0.55
+                Borda.Parent = Opcao
+        
+                local Icone = Instance.new("TextLabel")
+                Icone.Name = "Icone"
+                Icone.Size = UDim2.fromOffset(36, 36)
+                Icone.Position = UDim2.new(0, 12, 0.5, -18)
+                Icone.BackgroundColor3 = Cores.FundoPainel
+                Icone.Text = Simbolo or "✦"
+                Icone.TextColor3 = Cores.RoxoNeon
+                Icone.TextSize = 19
+                Icone.Font = Enum.Font.GothamBold
+                Icone.Parent = Opcao
+        
+                local IconeCantos = Instance.new("UICorner")
+                IconeCantos.CornerRadius = UDim.new(0, 8)
+                IconeCantos.Parent = Icone
+        
                 local Texto = Instance.new("TextLabel")
-                Texto.Size = UDim2.new(1, -20, 0, 25)
-                Texto.Position = UDim2.new(0, 10, 0, 5)
+                Texto.Name = "NomeOpcao"
+                Texto.Size = UDim2.new(1, -85, 0, 25)
+                Texto.Position = UDim2.new(0, 60, 0, 9)
                 Texto.BackgroundTransparency = 1
                 Texto.Text = Nome
                 Texto.TextColor3 = Cores.TextoPrincipal
@@ -820,8 +1117,9 @@ return (function(oldRequire, ...)
                 Texto.Parent = Opcao
         
                 local Subtexto = Instance.new("TextLabel")
-                Subtexto.Size = UDim2.new(1, -20, 0, 18)
-                Subtexto.Position = UDim2.new(0, 10, 0, 30)
+                Subtexto.Name = "Descricao"
+                Subtexto.Size = UDim2.new(1, -85, 0, 20)
+                Subtexto.Position = UDim2.new(0, 60, 0, 34)
                 Subtexto.BackgroundTransparency = 1
                 Subtexto.Text = Descricao
                 Subtexto.TextColor3 = Cores.TextoSecundario
@@ -830,12 +1128,38 @@ return (function(oldRequire, ...)
                 Subtexto.TextXAlignment = Enum.TextXAlignment.Left
                 Subtexto.Parent = Opcao
         
+                local Destaque = Instance.new("TextLabel")
+                Destaque.Name = "Indicador"
+                Destaque.Size = UDim2.fromOffset(20, 30)
+                Destaque.Position = UDim2.new(1, -28, 0.5, -15)
+                Destaque.BackgroundTransparency = 1
+                Destaque.Text = "›"
+                Destaque.TextColor3 = Cores.RoxoNeon
+                Destaque.TextSize = 25
+                Destaque.Font = Enum.Font.GothamBold
+                Destaque.Parent = Opcao
+        
+                Opcao.MouseEnter:Connect(function()
+                    Borda.Transparency = 0.15
+                    Opcao.BackgroundColor3 = Cores.FundoPainel
+                end)
+        
+                Opcao.MouseLeave:Connect(function()
+                    Borda.Transparency = 0.55
+                    Opcao.BackgroundColor3 = Cores.FundoSecundario
+                end)
+        
                 return Opcao
             end
         
-            Sistema.CriarOpcao("Idioma", "Idioma da interface")
-            Sistema.CriarOpcao("Tema", "Personalização visual")
-            Sistema.CriarOpcao("Efeitos", "Efeitos visuais do painel")
+            for Ordem, Dados in ipairs(Opcoes) do
+                Sistema.CriarOpcao(
+                    Dados.Nome,
+                    Dados.Descricao,
+                    Dados.Simbolo,
+                    Ordem
+                )
+            end
         
             return Sistema
         end
