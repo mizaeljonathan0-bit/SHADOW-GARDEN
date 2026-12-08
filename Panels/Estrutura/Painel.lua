@@ -2,6 +2,7 @@ local Painel = {}
 
 function Painel.Criar(PlayerGui, Cores)
     local UserInputService = game:GetService("UserInputService")
+    local TweenService = game:GetService("TweenService")
 
     local ScreenGui = Instance.new("ScreenGui")
     ScreenGui.Name = "TheEminence"
@@ -31,12 +32,14 @@ function Painel.Criar(PlayerGui, Cores)
         local Tela = Camera.ViewportSize
         local largura, altura
 
-        if Tela.X < 800 then
-            largura = Tela.X * 0.96
-            altura = Tela.Y * 0.82
+        if Tela.X > Tela.Y then
+            -- Paisagem: painel compacto e centralizado.
+            largura = math.min(Tela.X * 0.46, 760)
+            altura = math.min(Tela.Y * 0.68, 500)
         else
-            largura = math.min(Tela.X * 0.52, 900)
-            altura = math.min(Tela.Y * 0.66, 620)
+            -- Retrato: usa mais largura, mas reduz bastante a altura.
+            largura = Tela.X * 0.86
+            altura = Tela.Y * 0.64
         end
 
         Janela.Size = UDim2.fromOffset(math.floor(largura), math.floor(altura))
