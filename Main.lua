@@ -1,4 +1,3 @@
-
 -- THE EMINENCE
 -- Arquivo principal
 
@@ -25,6 +24,10 @@ local SeletorMateriais = require(script.Parent.Interface.SeletorMateriais)
 local ControlesFarm = require(script.Parent.Interface.ControlesFarm)
 local SeletorIlhas = require(script.Parent.Interface.SeletorIlhas)
 
+-- ⭐ NOVOS MÓDULOS DE AUTO MATERIAL
+local Farmador     = require(script.Parent.Interface.Farmador)
+local AutoMaterial = require(script.Parent.Interface.AutoMaterial)
+
 -- SISTEMAS
 local Navegacao = require(script.Parent.Sistemas.Navegacao)
 local Configuracoes = require(script.Parent.Sistemas.Configuracoes)
@@ -46,15 +49,6 @@ local Menu = Sidebar.Criar(Janela, Cores)
 -- NAVEGAÇÃO
 local NavegacaoSistema = Navegacao.Criar(Conteudo, Cores)
 local Paginas = NavegacaoSistema.Paginas
-
--- COMPONENTES
-local SeletorMateriais = require(script.Parent.Interface.SeletorMateriais)
-local ControlesFarm = require(script.Parent.Interface.ControlesFarm)
-local SeletorIlhas = require(script.Parent.Interface.SeletorIlhas)
-
--- ⭐ ADICIONA AQUI
-local Farmador     = require(script.Parent.Interface.Farmador)
-local AutoMaterial = require(script.Parent.Interface.AutoMaterial)
 
 -- APRESENTAÇÃO DAS PÁGINAS
 local function CriarApresentacao(Pagina, Titulo, Descricao)
@@ -209,7 +203,8 @@ local SistemaMinimizar = Minimizar.Criar(
     Janela,
     Cores
 )
--- ⭐ AUTO MATERIAL
+
+-- ⭐ AUTO MATERIAL + FARMADOR (FIAÇÃO)
 AutoMaterial.Iniciar(SistemaMateriais, function(NomeMaterial)
     Farmador.Farmar(NomeMaterial)
 end)
