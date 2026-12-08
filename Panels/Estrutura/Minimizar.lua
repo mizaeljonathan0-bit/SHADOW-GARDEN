@@ -1,13 +1,9 @@
-
 local Minimizar = {}
 
 function Minimizar.Criar(ScreenGui, Janela, Cores)
 
     local Sistema = {}
-
     local UserInputService = game:GetService("UserInputService")
-
-    -- BOTÃO DE MINIMIZAR
 
     local Botao = Instance.new("TextButton")
     Botao.Name = "BotaoMinimizar"
@@ -21,68 +17,47 @@ function Minimizar.Criar(ScreenGui, Janela, Cores)
     Botao.AutoButtonColor = true
     Botao.Parent = Janela
 
-    local BotaoCantos = Instance.new("UICorner")
-    BotaoCantos.CornerRadius = UDim.new(1, 0)
-    BotaoCantos.Parent = Botao
+    Instance.new("UICorner", Botao).CornerRadius = UDim.new(1, 0)
 
-    -- BOLINHA FLUTUANTE
+    -- A BOLINHA COMEÇA NO CANTO INFERIOR DIREITO, NÃO NO CENTRO.
+    -- A posição não é redefinida ao minimizar/abrir o painel.
 
     local Bolinha = Instance.new("ImageButton")
-    Bolinha.Name = "BotaoFlutuante"
+    Bolinha.Name = "BotaoRetomarPainel"
     Bolinha.Size = UDim2.fromOffset(58, 58)
-    Bolinha.Position = UDim2.new(0.5, -29, 0.5, -29)
+    Bolinha.AnchorPoint = Vector2.new(1, 1)
+    Bolinha.Position = UDim2.new(1, -18, 1, -90)
     Bolinha.BackgroundColor3 = Cores.FundoPrincipal
     Bolinha.BorderSizePixel = 0
     Bolinha.Image = "rbxassetid://16372539870"
+    Bolinha.ScaleType = Enum.ScaleType.Fit
     Bolinha.Visible = false
     Bolinha.AutoButtonColor = false
     Bolinha.Parent = ScreenGui
 
-    local BolinhaCantos = Instance.new("UICorner")
-    BolinhaCantos.CornerRadius = UDim.new(1, 0)
-    BolinhaCantos.Parent = Bolinha
+    Instance.new("UICorner", Bolinha).CornerRadius = UDim.new(1, 0)
 
     local Borda = Instance.new("UIStroke")
     Borda.Color = Cores.RoxoNeon
     Borda.Thickness = 2
     Borda.Parent = Bolinha
 
-    -- LOGO TEMPORÁRIA
-
-    local Logo = Instance.new("TextLabel")
-    Logo.Name = "LogoTemporaria"
-    Logo.Size = UDim2.new(1, 0, 1, 0)
-    Logo.BackgroundTransparency = 1
-    Logo.Text = "TE"
-    Logo.TextColor3 = Cores.Lavanda
-    Logo.TextSize = 19
-    Logo.Font = Enum.Font.GothamBold
-    Logo.Parent = Bolinha
-
-    -- MINIMIZAR
-
-    Botao.MouseButton1Click:Connect(function()
+    Botao.Activated:Connect(function()
         Janela.Visible = false
         Bolinha.Visible = true
     end)
 
-    -- SISTEMA DE ARRASTAR
-
     local Arrastando = false
     local FoiArrastada = false
-
-    local EntradaAtiva = nil
-    local PosicaoInicial = nil
-    local MovimentoInicial = nil
+    local EntradaAtiva
+    local PosicaoInicial
+    local MovimentoInicial
 
     Bolinha.InputBegan:Connect(function(Input)
-
         if Input.UserInputType == Enum.UserInputType.MouseButton1
         or Input.UserInputType == Enum.UserInputType.Touch then
-
             Arrastando = true
             FoiArrastada = false
-
             EntradaAtiva = Input
             MovimentoInicial = Input.Position
             PosicaoInicial = Bolinha.AbsolutePosition
@@ -90,52 +65,31 @@ function Minimizar.Criar(ScreenGui, Janela, Cores)
     end)
 
     UserInputService.InputChanged:Connect(function(Input)
-
-        if not Arrastando or not MovimentoInicial then
-            return
-        end
+        if not Arrastando or not MovimentoInicial then return end
 
         local MovimentoValido =
             Input.UserInputType == Enum.UserInputType.MouseMovement
-            or Input == EntradaAtiva
+            or Input.UserInputType == Enum.UserInputType.Touch
 
         if MovimentoValido then
-
             local Delta = Input.Position - MovimentoInicial
-
-            if Delta.Magnitude > 5 then
-                FoiArrastada = true
-            end
+            if Delta.Magnitude > 5 then FoiArrastada = true end
 
             local Camera = workspace.CurrentCamera
             if not Camera then return end
 
             local Tela = Camera.ViewportSize
             local Tamanho = Bolinha.AbsoluteSize
+            local X = math.clamp(PosicaoInicial.X + Delta.X, 0, Tela.X - Tamanho.X)
+            local Y = math.clamp(PosicaoInicial.Y + Delta.Y, 0, Tela.Y - Tamanho.Y)
 
-            local X = math.clamp(
-                PosicaoInicial.X + Delta.X,
-                0,
-                Tela.X - Tamanho.X
-            )
-
-            local Y = math.clamp(
-                PosicaoInicial.Y + Delta.Y,
-                0,
-                Tela.Y - Tamanho.Y
-            )
-
+            Bolinha.AnchorPoint = Vector2.new(0, 0)
             Bolinha.Position = UDim2.fromOffset(X, Y)
         end
     end)
 
-    -- ABRIR OU FINALIZAR ARRASTO
-
     UserInputService.InputEnded:Connect(function(Input)
-
-        if not Arrastando or Input ~= EntradaAtiva then
-            return
-        end
+        if not Arrastando or Input ~= EntradaAtiva then return end
 
         Arrastando = false
 
