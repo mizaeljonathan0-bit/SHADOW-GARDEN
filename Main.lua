@@ -12,7 +12,11 @@ local Painel = require(script.Parent.Interface.Painel)
 local Sidebar = require(script.Parent.Interface.Sidebar)
 local CriadorBotoes = require(script.Parent.Interface.Botoes)
 local Minimizar = require(script.Parent.Interface.Minimizar)
+
+-- MÓDULOS DE FARM E TELEPORTE
 local SeletorMateriais = require(script.Parent.Interface.SeletorMateriais)
+local ControlesFarm = require(script.Parent.Interface.ControlesFarm)
+local SeletorIlhas = require(script.Parent.Interface.SeletorIlhas)
 
 -- SISTEMAS
 local Navegacao = require(script.Parent.Sistemas.Navegacao)
@@ -29,22 +33,20 @@ local Janela = Interface.Janela
 local Conteudo = Interface.Conteudo
 local ScreenGui = Interface.ScreenGui
 
--- CRIAR SIDEBAR
+-- SIDEBAR
 local Menu = Sidebar.Criar(Janela, Cores)
 
--- CRIAR NAVEGAÇÃO
+-- NAVEGAÇÃO
 local NavegacaoSistema = Navegacao.Criar(Conteudo, Cores)
-
--- PÁGINAS
 local Paginas = NavegacaoSistema.Paginas
 
--- CRIAR APRESENTAÇÃO DAS PÁGINAS
+-- APRESENTAÇÃO DAS PÁGINAS
 local function CriarApresentacao(Pagina, Titulo, Descricao)
 
     local TextoTitulo = Instance.new("TextLabel")
     TextoTitulo.Name = "TituloPagina"
     TextoTitulo.Size = UDim2.new(1, -20, 0, 35)
-    TextoTitulo.Position = UDim2.new(0, 10, 0, 15)
+    TextoTitulo.Position = UDim2.fromOffset(10, 15)
     TextoTitulo.BackgroundTransparency = 1
     TextoTitulo.Text = Titulo
     TextoTitulo.TextColor3 = Cores.Lavanda
@@ -56,7 +58,7 @@ local function CriarApresentacao(Pagina, Titulo, Descricao)
     local TextoDescricao = Instance.new("TextLabel")
     TextoDescricao.Name = "DescricaoPagina"
     TextoDescricao.Size = UDim2.new(1, -20, 0, 45)
-    TextoDescricao.Position = UDim2.new(0, 10, 0, 52)
+    TextoDescricao.Position = UDim2.fromOffset(10, 52)
     TextoDescricao.BackgroundTransparency = 1
     TextoDescricao.Text = Descricao
     TextoDescricao.TextColor3 = Cores.TextoSecundario
@@ -80,47 +82,67 @@ CriarApresentacao(
 CriarApresentacao(
     Paginas.Farm,
     "Farm",
-    "Selecione o material que deseja utilizar."
+    "Materiais e experiência."
 )
 
 -- COMBATE
 CriarApresentacao(
     Paginas.Combate,
     "Combate",
-    "Em breve: recursos relacionados ao combate."
+    "Recursos relacionados ao combate."
 )
 
 -- TELEPORTE
 CriarApresentacao(
     Paginas.Teleporte,
     "Teleporte",
-    "Em breve: opções de localização e teleporte."
+    "Selecione seu destino."
 )
 
 -- INVENTÁRIO
 CriarApresentacao(
     Paginas.Inventario,
     "Inventário",
-    "Em breve: recursos para organizar seu inventário."
+    "Organização do inventário."
 )
 
 -- MISSÕES
 CriarApresentacao(
     Paginas.Missoes,
     "Missões",
-    "Em breve: ferramentas para acompanhar missões."
+    "Acompanhe suas missões."
 )
 
 -- CONFIGURAÇÕES
 Configuracoes.Criar(Paginas.Configuracoes, Cores)
 
--- SELETOR DE MATERIAIS
+-- FARM: SELETOR DE MATERIAIS
 local SistemaMateriais = SeletorMateriais.Criar(
     Paginas.Farm,
     Cores,
 
     function(Material)
         print("Material selecionado:", Material)
+    end
+)
+
+-- FARM: INTERRUPTORES
+local SistemaControlesFarm = ControlesFarm.Criar(
+    Paginas.Farm,
+    Cores
+)
+
+-- TELEPORTE: SELETOR DE ILHAS
+local SistemaIlhas = SeletorIlhas.Criar(
+    Paginas.Teleporte,
+    Cores,
+
+    function(Ilha)
+        print("Ilha selecionada:", Ilha)
+    end,
+
+    function(Ativo)
+        print("Estado do teleporte:", Ativo)
     end
 )
 
