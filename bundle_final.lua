@@ -1827,10 +1827,17 @@ return (function(oldRequire, ...)
     value = nil,
     load = function()
       return (function(...)
+        
+        -- THE EMINENCE
+        -- Arquivo principal
+        
         local Players = game:GetService("Players")
-        local UIS = game:GetService("UserInputService")
         
         local Player = Players.LocalPlayer
+        if not Player then
+            error("THE EMINENCE precisa ser iniciado por um LocalScript.")
+        end
+        
         local PlayerGui = Player:WaitForChild("PlayerGui")
         
         -- CONFIGURAÇÕES
@@ -1842,14 +1849,10 @@ return (function(oldRequire, ...)
         local CriadorBotoes = require("Interface/Botoes")
         local Minimizar = require("Interface/Minimizar")
         
-        -- MÓDULOS DE FARM E TELEPORTE
+        -- COMPONENTES
         local SeletorMateriais = require("Interface/SeletorMateriais")
         local ControlesFarm = require("Interface/ControlesFarm")
         local SeletorIlhas = require("Interface/SeletorIlhas")
-        
-        -- ⭐ NOVOS MÓDULOS DE AUTO MATERIAL
-        local Farmador     = require("Interface/Farmador")
-        local AutoMaterial = require("Interface/AutoMaterial")
         
         -- SISTEMAS
         local Navegacao = require("Sistemas/Navegacao")
@@ -1876,6 +1879,11 @@ return (function(oldRequire, ...)
         -- APRESENTAÇÃO DAS PÁGINAS
         local function CriarApresentacao(Pagina, Titulo, Descricao)
         
+            if not Pagina then
+                warn("Página não encontrada:", Titulo)
+                return
+            end
+        
             local TextoTitulo = Instance.new("TextLabel")
             TextoTitulo.Name = "TituloPagina"
             TextoTitulo.Size = UDim2.new(1, -20, 0, 35)
@@ -1901,45 +1909,39 @@ return (function(oldRequire, ...)
             TextoDescricao.TextXAlignment = Enum.TextXAlignment.Left
             TextoDescricao.TextYAlignment = Enum.TextYAlignment.Top
             TextoDescricao.Parent = Pagina
-        
         end
         
-        -- INÍCIO
+        -- PÁGINAS
         CriarApresentacao(
             Paginas.Inicio,
             "Bem-vindo ao The Eminence",
             "Painel principal. Seu próximo passo começa aqui."
         )
         
-        -- FARM
         CriarApresentacao(
             Paginas.Farm,
             "Farm",
             "Materiais e experiência."
         )
         
-        -- COMBATE
         CriarApresentacao(
             Paginas.Combate,
             "Combate",
             "Recursos relacionados ao combate."
         )
         
-        -- TELEPORTE
         CriarApresentacao(
             Paginas.Teleporte,
             "Teleporte",
             "Selecione seu destino."
         )
         
-        -- INVENTÁRIO
         CriarApresentacao(
             Paginas.Inventario,
             "Inventário",
             "Organização do inventário."
         )
         
-        -- MISSÕES
         CriarApresentacao(
             Paginas.Missoes,
             "Missões",
@@ -1949,23 +1951,22 @@ return (function(oldRequire, ...)
         -- CONFIGURAÇÕES
         Configuracoes.Criar(Paginas.Configuracoes, Cores)
         
-        -- FARM: SELETOR DE MATERIAIS
+        -- SELETOR DE MATERIAIS
         local SistemaMateriais = SeletorMateriais.Criar(
             Paginas.Farm,
             Cores,
-        
             function(Material)
                 print("Material selecionado:", Material)
             end
         )
         
-        -- FARM: INTERRUPTORES
+        -- INTERRUPTORES VISUAIS
         local SistemaControlesFarm = ControlesFarm.Criar(
             Paginas.Farm,
             Cores
         )
         
-        -- TELEPORTE: SELETOR DE ILHAS
+        -- SELETOR DE ILHAS
         local SistemaIlhas = SeletorIlhas.Criar(
             Paginas.Teleporte,
             Cores,
@@ -1975,69 +1976,64 @@ return (function(oldRequire, ...)
             end,
         
             function(Ativo)
-                print("Estado do teleporte:", Ativo)
+                print("Interruptor de teleporte:", Ativo)
             end
         )
         
-        -- ⭐ AUTO MATERIAL + FARMADOR
-        AutoMaterial.Iniciar(SistemaMateriais, function(NomeMaterial)
-            Farmador.Farmar(NomeMaterial)
-        end)
+        -- NAVEGAÇÃO
+        local EmTransicao = false
         
-        AutoMaterial.Configurar({ IntervaloAcao = 1.5 })
+        local function TrocarCategoria(Nome)
         
-        -- TECLAS DE CONTROLE
-        UIS.InputBegan:Connect(function(Inp, Proc)
-            if Proc then return end
+            local PaginaNova = Paginas[Nome]
         
-            if Inp.KeyCode == Enum.KeyCode.M then
-                AutoMaterial.Alternar()
+            if not PaginaNova then
+                warn("Página não encontrada:", Nome)
+                return
             end
         
-            if Inp.KeyCode == Enum.KeyCode.P then
-                AutoMaterial.Desativar()
-                Farmador.Parar()
+            if Nome == NavegacaoSistema.PaginaAtual or EmTransicao then
+                return
             end
-        end)
+        
+            local PaginaAntiga = Paginas[NavegacaoSistema.PaginaAtual]
+        
+            EmTransicao = true
+        
+            if PaginaAntiga then
+                Transicoes.Executar(PaginaAntiga, PaginaNova)
+            else
+                PaginaNova.Visible = true
+            end
+        
+            NavegacaoSistema.PaginaAtual = Nome
+        
+            EmTransicao = false
+        end
         
         -- BOTÕES DA SIDEBAR
         local SistemaBotoes = CriadorBotoes.Criar(
             Menu.Lista,
             Cores,
             NavegacaoSistema.Categorias,
-        
-            function(Nome)
-        
-                local PaginaAntiga =
-                    Paginas[NavegacaoSistema.PaginaAtual]
-        
-                local PaginaNova = Paginas[Nome]
-        
-                if not PaginaNova then
-                    return
-                end
-        
-                if Nome == NavegacaoSistema.PaginaAtual then
-                    return
-                end
-        
-                Transicoes.Executar(PaginaAntiga, PaginaNova)
-        
-                NavegacaoSistema.PaginaAtual = Nome
-        
-            end
+            TrocarCategoria
         )
         
+        -- PÁGINA INICIAL
+        NavegacaoSistema.TrocarPagina("Inicio")
         SistemaBotoes.Selecionar("Inicio")
         
         -- MINIMIZAR
-        Minimizar.Criar(ScreenGui, Janela, Cores)
+        local SistemaMinimizar = Minimizar.Criar(
+            ScreenGui,
+            Janela,
+            Cores
+        )
         
         -- ANIMAÇÃO INICIAL
         Entrada.Executar(Janela)
         
         print("THE EMINENCE carregado com sucesso!")
-        print("[Auto] M = ligar/desligar | P = parar tudo")
 
       end)(unpack(_vararg))
     end,
