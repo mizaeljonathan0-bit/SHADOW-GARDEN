@@ -14,14 +14,14 @@ local PlayerGui = Player:WaitForChild("PlayerGui")
 local Cores = require(script.Parent.Config.Cores)
 
 -- INTERFACE
-local Painel = require(script.Parent.Interface.Painel)
-local Sidebar = require(script.Parent.Interface.Sidebar)
-local CriadorBotoes = require(script.Parent.Interface.Botoes)
-local Minimizar = require(script.Parent.Interface.Minimizar)
-local Farmador = require(script.Parent.Interface.Farmador)
-local AutoMaterial = require(script.Parent.Interface.AutoMaterial)
-local SeletorMateriais = require(script.Parent.Interface.SeletorMateriais)
-local SeletorIlhas = require(script.Parent.Interface.SeletorIlhas)
+local Painel = require(script.Parent.Panels.Estrutura.Painel)
+local Sidebar = require(script.Parent.Panels.Estrutura.Sidebar)
+local CriadorBotoes = require(script.Parent.Panels.Componentes.Botoes)
+local Minimizar = require(script.Parent.Panels.Estrutura.Minimizar)
+local Farmador = require(script.Parent.Scripts.Automacao.Farmador)
+local AutoMaterial = require(script.Parent.Scripts.Automacao.AutoMaterial)
+local SeletorMateriais = require(script.Parent.Panels.Componentes.SeletorMateriais)
+local SeletorIlhas = require(script.Parent.Panels.Componentes.SeletorIlhas)
 
 -- SISTEMAS
 local Navegacao = require(script.Parent.Sistemas.Navegacao)
