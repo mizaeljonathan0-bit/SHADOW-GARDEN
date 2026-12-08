@@ -55,7 +55,11 @@ local function CriarApresentacao(Pagina, Titulo, Descricao)
     TextoTitulo.BackgroundTransparency = 1
     TextoTitulo.Text = Titulo
     TextoTitulo.TextColor3 = Cores.Lavanda
-    TextoTitulo.TextSize = 20
+    TextoTitulo.TextScaled = true
+    local LimiteTitulo = Instance.new("UITextSizeConstraint")
+    LimiteTitulo.MinTextSize = 13
+    LimiteTitulo.MaxTextSize = 20
+    LimiteTitulo.Parent = TextoTitulo
     TextoTitulo.Font = Enum.Font.GothamBold
     TextoTitulo.TextXAlignment = Enum.TextXAlignment.Left
     TextoTitulo.Parent = Pagina
@@ -66,7 +70,11 @@ local function CriarApresentacao(Pagina, Titulo, Descricao)
     TextoDescricao.BackgroundTransparency = 1
     TextoDescricao.Text = Descricao
     TextoDescricao.TextColor3 = Cores.TextoSecundario
-    TextoDescricao.TextSize = 12
+    TextoDescricao.TextScaled = true
+    local LimiteDescricao = Instance.new("UITextSizeConstraint")
+    LimiteDescricao.MinTextSize = 9
+    LimiteDescricao.MaxTextSize = 12
+    LimiteDescricao.Parent = TextoDescricao
     TextoDescricao.Font = Enum.Font.Gotham
     TextoDescricao.TextWrapped = true
     TextoDescricao.TextXAlignment = Enum.TextXAlignment.Left
@@ -141,8 +149,13 @@ end
 
 -- Botão de Ligar Auto
 local BotaoAuto = Instance.new("TextButton")
-BotaoAuto.Size = UDim2.fromOffset(180, 40)
+BotaoAuto.Size = UDim2.new(0.68, 0, 0, 40)
 BotaoAuto.Position = UDim2.new(0, 10, 0, 240) -- Fica abaixo do seletor
+BotaoAuto.TextScaled = true
+local LimiteBotaoAuto = Instance.new("UITextSizeConstraint")
+LimiteBotaoAuto.MinTextSize = 10
+LimiteBotaoAuto.MaxTextSize = 14
+LimiteBotaoAuto.Parent = BotaoAuto
 BotaoAuto.BackgroundColor3 = Cores.RoxoNeon
 BotaoAuto.TextColor3 = Color3.new(1, 1, 1)
 BotaoAuto.TextSize = 14
@@ -153,8 +166,13 @@ Instance.new("UICorner", BotaoAuto).CornerRadius = UDim.new(0, 6)
 
 -- Botão X de Emergência
 local BotaoX = Instance.new("TextButton")
-BotaoX.Size = UDim2.fromOffset(40, 40)
-BotaoX.Position = UDim2.new(0, 200, 0, 240)
+BotaoX.Size = UDim2.new(0.16, 0, 0, 40)
+BotaoX.Position = UDim2.new(0.72, 0, 0, 240)
+BotaoX.TextScaled = true
+local LimiteBotaoX = Instance.new("UITextSizeConstraint")
+LimiteBotaoX.MinTextSize = 11
+LimiteBotaoX.MaxTextSize = 16
+LimiteBotaoX.Parent = BotaoX
 BotaoX.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
 BotaoX.TextColor3 = Color3.new(1, 1, 1)
 BotaoX.TextSize = 16
