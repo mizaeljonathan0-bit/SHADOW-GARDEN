@@ -27,6 +27,7 @@ local AutoMaterial = require(script.Parent.Scripts.Automacao.AutoMaterial)
 -- SISTEMAS
 local Navegacao = require(script.Parent.Sistemas.Navegacao)
 local Configuracoes = require(script.Parent.Sistemas.Configuracoes)
+local Notificacoes = require(script.Parent.Sistemas.Notificacoes)
 
 -- ANIMAÇÕES
 local Entrada = require(script.Parent.Animacoes.Entrada)
@@ -37,6 +38,7 @@ local Interface = Painel.Criar(PlayerGui, Cores)
 local Janela = Interface.Janela
 local Conteudo = Interface.Conteudo
 local ScreenGui = Interface.ScreenGui
+local SistemaNotificacoes = Notificacoes.Criar(ScreenGui, Cores)
 
 -- SIDEBAR E NAVEGAÇÃO
 local Menu = Sidebar.Criar(Janela, Cores)
@@ -79,7 +81,7 @@ CriarApresentacao(Paginas.Teleporte, "Teleporte", "Selecione seu destino.")
 CriarApresentacao(Paginas.Inventario, "Inventário", "Organização do inventário.")
 CriarApresentacao(Paginas.Missoes, "Missões", "Acompanhe suas missões.")
 
-Configuracoes.Criar(Paginas.Configuracoes, Cores)
+Configuracoes.Criar(Paginas.Configuracoes, Cores, Janela)
 
 -- SELETOR DE MATERIAIS
 local SistemaMateriais = SeletorMateriais.Criar(
@@ -134,6 +136,7 @@ local function PararTudo()
     AutoMaterial.Desativar()
     if Farmador.Parar then Farmador.Parar() end
     print("Auto Farm Parado.")
+    SistemaNotificacoes.Enviar("Auto Farm Desligado", "Info")
 end
 
 -- Botão de Ligar Auto
@@ -166,10 +169,12 @@ BotaoAuto.Activated:Connect(function()
     if AutoMaterial.EstaAtivo() then
         BotaoAuto.Text = "DESLIGAR AUTO"
         BotaoAuto.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+        SistemaNotificacoes.Enviar("Auto Farm Ligado", "Sucesso")
     else
         BotaoAuto.Text = "LIGAR AUTO FARM"
         BotaoAuto.BackgroundColor3 = Cores.RoxoNeon
         if Farmador.Parar then Farmador.Parar() end
+        SistemaNotificacoes.Enviar("Auto Farm Desligado", "Info")
     end
 end)
 
