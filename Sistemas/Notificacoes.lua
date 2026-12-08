@@ -21,9 +21,9 @@ function Notificacoes.Criar(ScreenGui, Cores)
     Lista.Parent = Container
 
     local Icones = {
-        Sucesso = "rbxassetid://6031094678",
-        Alerta = "rbxassetid://6031071053",
-        Erro = "rbxassetid://6031075938",
+        Sucesso = "rbxassetid://6031094676",
+        Alerta = "rbxassetid://14457900265",
+        Erro = "rbxassetid://2592670449",
         Info = "rbxassetid://6031075931"
     }
 
