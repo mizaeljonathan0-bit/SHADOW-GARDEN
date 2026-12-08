@@ -1,16 +1,8 @@
--- AutoMaterial.lua
--- Loop que escolhe um material no SeletorMateriais e chama a ação (Farmador)
-
 local AutoMaterial = {}
 
--- =========================================================
--- CONFIGURAÇÃO
--- =========================================================
 local Config = {
-    IntervaloAcao = 1.5,     -- segundos entre cada ciclo
-    Rotacionar    = false,   -- false = prioridade | true = passa por todos
-
-    -- Modo Prioridade: pega o primeiro desta lista que existir no seletor
+    IntervaloAcao = 1.5,
+    Rotacionar = false,
     Prioridade = {
         "Raw Metal",
         "Hemp Rope",
@@ -18,118 +10,115 @@ local Config = {
         "Pine Tar",
         "Seashell",
     },
-
-    -- Se nada da prioridade existir, pega o primeiro da lista alfabética
     FallbackPrimeiroDisponivel = true,
 }
 
--- =========================================================
--- ESTADO INTERNO
--- =========================================================
 local Estado = {
-    Ativo      = false,
-    Sistema    = nil,   -- referência ao SeletorMateriais
-    Acao       = nil,   -- função que o usuário fornece (Farmador.Farmar)
-    Thread     = nil,
-    IndiceRot  = 0,
+    Ativo = false,
+    Sistema = nil,
+    Acao = nil,
+    AcaoParar = nil,
+    Thread = nil,
+    IndiceRot = 0,
     UltimoErro = nil,
 }
 
--- =========================================================
--- ESCOLHA DO MATERIAL
--- =========================================================
-
--- Modo prioridade
 local function EscolherPorPrioridade()
-    local S = Estado.Sistema
-    if not S then return nil end
+    local sistema = Estado.Sistema
+    if not sistema then return nil end
 
-    for _, Nome in ipairs(Config.Prioridade) do
-        if S.Botoes[Nome] then
-            return Nome
+    for _, nome in ipairs(Config.Prioridade) do
+        if sistema.Botoes[nome] then
+            return nome
         end
     end
 
     if Config.FallbackPrimeiroDisponivel then
-        local Todos = S.Listar()
-        return Todos[1]
+        local todos = sistema.Listar()
+        return todos[1]
     end
 
     return nil
 end
 
--- Modo rotação
 local function EscolherPorRotacao()
-    local S = Estado.Sistema
-    if not S then return nil end
+    local sistema = Estado.Sistema
+    if not sistema then return nil end
 
-    local Todos = S.Listar()
-    if #Todos == 0 then return nil end
+    local todos = sistema.Listar()
+    if #todos == 0 then return nil end
 
-    Estado.IndiceRot = (Estado.IndiceRot % #Todos) + 1
-    return Todos[Estado.IndiceRot]
+    Estado.IndiceRot = (Estado.IndiceRot % #todos) + 1
+    return todos[Estado.IndiceRot]
 end
 
--- =========================================================
--- LOOP PRINCIPAL
--- =========================================================
 local function Loop()
     while Estado.Ativo do
-        local Nome = Config.Rotacionar
-            and EscolherPorRotacao()
-            or  EscolherPorPrioridade()
+        local nome
+        if Config.Rotacionar then
+            nome = EscolherPorRotacao()
+        else
+            nome = EscolherPorPrioridade()
+        end
 
-        if Nome then
-            -- 1) Marca na UI (fecha lista, atualiza botão, chama Callback)
-            Estado.Sistema:Selecionar(Nome)
+        if nome and Estado.Sistema and Estado.Acao then
+            Estado.Sistema:Selecionar(nome)
 
-            -- 2) Executa a ação (Farmador.Farmar)
-            if Estado.Acao then
-                local Ok, Erro = pcall(Estado.Acao, Nome)
-                if not Ok then
-                    Estado.UltimoErro = tostring(Erro)
-                    warn("[AutoMaterial] Erro na ação:", Erro)
-                end
+            local ok, erro = pcall(Estado.Acao, nome)
+            if not ok then
+                Estado.UltimoErro = tostring(erro)
+                warn("[AutoMaterial] Erro na ação: " .. tostring(erro))
             end
         end
 
-        task.wait(Config.IntervaloAcao)
+        if Estado.Ativo then
+            task.wait(Config.IntervaloAcao)
+        end
     end
+
+    Estado.Thread = nil
 end
 
--- =========================================================
--- API PÚBLICA
--- =========================================================
+function AutoMaterial.Iniciar(SistemaSeletor, FuncaoAcao, FuncaoParar)
+    assert(
+        SistemaSeletor and SistemaSeletor.Selecionar and SistemaSeletor.Listar,
+        "Sistema inválido — passe o retorno de SeletorMateriais.Criar()."
+    )
+    assert(type(FuncaoAcao) == "function", "A função de farm é obrigatória.")
 
--- Chame UMA vez, depois de criar o Sistema (seletor)
-function AutoMaterial.Iniciar(SistemaSeletor, FuncaoAcao)
-    assert(SistemaSeletor and SistemaSeletor.Selecionar,
-           "Sistema inválido — passe o retorno de SeletorMateriais.Criar()")
     Estado.Sistema = SistemaSeletor
-    Estado.Acao    = FuncaoAcao
+    Estado.Acao = FuncaoAcao
+    Estado.AcaoParar = FuncaoParar
 end
 
--- Ajusta config sem reiniciar
 function AutoMaterial.Configurar(NovaConfig)
-    for K, V in pairs(NovaConfig) do
-        Config[K] = V
+    for chave, valor in pairs(NovaConfig) do
+        Config[chave] = valor
     end
 end
 
 function AutoMaterial.Ativar()
     if Estado.Ativo then return end
-    if not Estado.Sistema then
-        warn("[AutoMaterial] Chame Iniciar() primeiro")
+
+    if not Estado.Sistema or not Estado.Acao then
+        warn("[AutoMaterial] Inicialize o sistema antes de ativar.")
         return
     end
-    Estado.Ativo  = true
+
+    Estado.Ativo = true
     Estado.Thread = task.spawn(Loop)
-    print("[AutoMaterial] ATIVADO (rotacao:", Config.Rotacionar, ")")
+    print("[AutoMaterial] ATIVADO")
 end
 
 function AutoMaterial.Desativar()
     if not Estado.Ativo then return end
+
     Estado.Ativo = false
+
+    if Estado.AcaoParar then
+        pcall(Estado.AcaoParar)
+    end
+
     print("[AutoMaterial] DESATIVADO")
 end
 
