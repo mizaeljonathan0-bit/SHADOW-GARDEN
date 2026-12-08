@@ -67,6 +67,7 @@ function Painel.Criar(PlayerGui, Cores)
     Cabecalho.Position = UDim2.new(0, 155, 0, 0)
     Cabecalho.BackgroundTransparency = 1
     Cabecalho.BorderSizePixel = 0
+    Cabecalho.Active = true
     Cabecalho.Parent = Janela
 
     local Titulo = Instance.new("TextLabel")
@@ -79,6 +80,7 @@ function Painel.Criar(PlayerGui, Cores)
     Titulo.TextSize = 22
     Titulo.Font = Enum.Font.GothamBold
     Titulo.TextXAlignment = Enum.TextXAlignment.Center
+    Titulo.Active = false
     Titulo.Parent = Cabecalho
 
     local Linha = Instance.new("Frame")
@@ -88,6 +90,7 @@ function Painel.Criar(PlayerGui, Cores)
     Linha.BackgroundColor3 = Cores.RoxoEscuro
     Linha.BackgroundTransparency = 0.25
     Linha.BorderSizePixel = 0
+    Linha.Active = false
     Linha.Parent = Cabecalho
 
     -- ARRASTAR O PAINEL PELA BARRA SUPERIOR (TOQUE E MOUSE).
@@ -103,7 +106,7 @@ function Painel.Criar(PlayerGui, Cores)
             Arrastando = true
             EntradaAtiva = Input
             MovimentoInicial = Input.Position
-            PosicaoInicial = Janela.Position
+            PosicaoInicial = Janela.AbsolutePosition
         end
     end)
 
@@ -122,12 +125,12 @@ function Painel.Criar(PlayerGui, Cores)
             local Tela = CameraAtual.ViewportSize
             local Tamanho = Janela.AbsoluteSize
             local X = math.clamp(
-                PosicaoInicial.X.Offset + Delta.X,
+                PosicaoInicial.X + Delta.X,
                 0,
                 math.max(0, Tela.X - Tamanho.X)
             )
             local Y = math.clamp(
-                PosicaoInicial.Y.Offset + Delta.Y,
+                PosicaoInicial.Y + Delta.Y,
                 0,
                 math.max(0, Tela.Y - Tamanho.Y)
             )
