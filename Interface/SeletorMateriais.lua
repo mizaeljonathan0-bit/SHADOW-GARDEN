@@ -26,7 +26,7 @@ function SeletorMateriais.Criar(Pagina, Cores, Callback)
     local Painel = Instance.new("Frame")
     Painel.Name = "PainelMateriais"
     Painel.Size = UDim2.fromOffset(260, 100)
-    Painel.Position = UDim2.new(0, 10, 0, 15)
+    Painel.Position = UDim2.new(0, 10, 0, 110)
     Painel.BackgroundColor3 = Cores.FundoSecundario
     Painel.BorderSizePixel = 0
     Painel.Parent = Pagina
