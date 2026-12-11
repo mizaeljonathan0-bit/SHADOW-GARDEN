@@ -1,7 +1,5 @@
 -- SHADOW GARDEN | GERENCIADOR DE MISSOES - SEA 1
 -- Iniciar(callback), Parar(), EstaAtivo(), ObterStatus()
--- Modulo separado da interface; nao altera bundle_final.lua.
-
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Player = Players.LocalPlayer
@@ -77,7 +75,7 @@ local function ObterNivel()
     return nivel
 end
 
-local function ObterMissaoCorreta()
+function Missoes.ObterMissaoCorreta()
     local nivel = ObterNivel()
     for _, dados in ipairs(MISSOES_POR_NIVEL) do
         if nivel >= dados.min and nivel <= dados.max then
@@ -87,7 +85,7 @@ local function ObterMissaoCorreta()
     return MISSOES_POR_NIVEL[#MISSOES_POR_NIVEL]
 end
 
-local function LerMissaoDoJogo()
+function Missoes.LerMissaoDoJogo()
     local playerGui = Player and Player:FindFirstChildOfClass("PlayerGui")
     local main = playerGui and playerGui:FindFirstChild("Main")
     local quest = main and main:FindFirstChild("Quest")
@@ -96,37 +94,33 @@ local function LerMissaoDoJogo()
     local container = quest:FindFirstChild("Container")
     local questTitle = container and container:FindFirstChild("QuestTitle")
     local title = questTitle and questTitle:FindFirstChild("Title")
-    local texto = title and title.Text or "Missão aceita"
-    return true, texto
+    return true, title and title.Text or "Missão aceita"
 end
 
 local function Publicar(texto)
     Status.ativo = Ativo
     Status.nivel = ObterNivel()
     Status.texto = texto or Status.texto
-    if CallbackStatus then
-        pcall(CallbackStatus, table.clone(Status))
-    end
+    if CallbackStatus then pcall(CallbackStatus, table.clone(Status)) end
 end
 
 local function GerenciarMissao()
     if Processando or not Ativo then return end
-
     local nivelAtual = ObterNivel()
     local tempoAtual = os.clock()
     local precisaTrocarPorNivel = nivelAtual > UltimoNivelPego
     local precisaTrocarPorTempo = UltimoTempoPego > 0 and (tempoAtual - UltimoTempoPego) > TEMPO_LIMITE
-    local temMissao = LerMissaoDoJogo()
+    local temMissao = Missoes.LerMissaoDoJogo()
 
     if not precisaTrocarPorNivel and not precisaTrocarPorTempo and temMissao then
-        local _, titulo = LerMissaoDoJogo()
+        local _, titulo = Missoes.LerMissaoDoJogo()
         Status.titulo = titulo
         Publicar("Missão ativa")
         return
     end
 
     Processando = true
-    local dados = ObterMissaoCorreta()
+    local dados = Missoes.ObterMissaoCorreta()
     Status.missao = dados.missao
     Status.alvo = dados.mob
     Status.titulo = dados.missao .. " / " .. dados.mob
@@ -148,19 +142,17 @@ local function GerenciarMissao()
     local sucesso = pcall(function()
         commF:InvokeServer("StartQuest", dados.missao, dados.nivelQuest)
     end)
-
     UltimoNivelPego = nivelAtual
     UltimoTempoPego = os.clock()
     task.wait(1)
 
-    local ativa, tituloJogo = LerMissaoDoJogo()
+    local ativa, tituloJogo = Missoes.LerMissaoDoJogo()
     if sucesso and ativa then
         Status.titulo = tituloJogo
         Publicar("Missão aceita")
     else
-        Publicar("Solicitação enviada; aguardando confirmação do jogo")
+        Publicar("Aguardando confirmação do jogo")
     end
-
     Processando = false
 end
 
@@ -174,7 +166,6 @@ function Missoes.Iniciar(callback)
 
     CallbackStatus = callback
     Ativo = true
-    Status.ativo = true
     Publicar("Iniciando...")
     task.spawn(function()
         while Ativo do
@@ -197,12 +188,7 @@ function Missoes.Parar()
     Publicar("Auto Missão desligado")
 end
 
-function Missoes.EstaAtivo()
-    return Ativo
-end
-
-function Missoes.ObterStatus()
-    return table.clone(Status)
-end
+function Missoes.EstaAtivo() return Ativo end
+function Missoes.ObterStatus() return table.clone(Status) end
 
 return Missoes
