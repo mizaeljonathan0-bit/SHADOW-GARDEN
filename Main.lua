@@ -24,6 +24,7 @@ local SeletorIlhas = require(script.Parent.Panels.Componentes.SeletorIlhas)
 local Farmador = require(script.Parent.Scripts.Automacao.Farmador)
 local AutoMaterial = require(script.Parent.Scripts.Automacao.AutoMaterial)
 local AutoFarm = require(script.Parent.Scripts.Personalizados.AutoFarm)
+local MissoesAuto = require(script.Parent.Scripts.Automacao.Missoes)
 
 -- SISTEMAS
 local Navegacao = require(script.Parent.Sistemas.Navegacao)
@@ -89,6 +90,40 @@ CriarApresentacao(Paginas.Combate, "Combate", "Recursos de combate.")
 CriarApresentacao(Paginas.Teleporte, "Teleporte", "Selecione seu destino.")
 CriarApresentacao(Paginas.Inventario, "Inventário", "Organização do inventário.")
 CriarApresentacao(Paginas.Missoes, "Missões", "Acompanhe suas missões.")
+
+-- PAINEL DE ACOMPANHAMENTO DA MISSÃO ATUAL
+local function CriarTextoMissao(Nome, Texto, PosicaoY, Cor)
+    local Label = Instance.new("TextLabel")
+    Label.Name = Nome
+    Label.Size = UDim2.new(1, -24, 0, 28)
+    Label.Position = UDim2.fromOffset(12, PosicaoY)
+    Label.BackgroundColor3 = Cores.FundoSecundario
+    Label.BackgroundTransparency = 0.15
+    Label.BorderSizePixel = 0
+    Label.Text = Texto
+    Label.TextColor3 = Cor or Cores.Lavanda
+    Label.TextSize = 13
+    Label.Font = Enum.Font.GothamMedium
+    Label.TextXAlignment = Enum.TextXAlignment.Left
+    Label.TextTruncate = Enum.TextTruncate.AtEnd
+    Label.Parent = Paginas.Missoes
+    local Canto = Instance.new("UICorner")
+    Canto.CornerRadius = UDim.new(0, 7)
+    Canto.Parent = Label
+    return Label
+end
+
+local TextoStatusMissao = CriarTextoMissao("StatusMissao", "Status: Auto Missão desligado", 112, Cores.TextoSecundario)
+local TextoAlvoMissao = CriarTextoMissao("AlvoMissao", "Alvo: --", 148)
+local TextoNivelMissao = CriarTextoMissao("NivelMissao", "Seu nível: --", 184)
+local TextoQuestAceita = CriarTextoMissao("QuestAceita", "Missão do jogo: aguardando", 220, Cores.TextoPrincipal)
+
+local function AtualizarPainelMissoes(Status)
+    TextoStatusMissao.Text = "Status: " .. tostring(Status.texto or "Aguardando")
+    TextoAlvoMissao.Text = "Alvo: " .. tostring(Status.alvo or "Nenhum")
+    TextoNivelMissao.Text = "Seu nível: " .. tostring(Status.nivel or "--")
+    TextoQuestAceita.Text = "Missão do jogo: " .. tostring(Status.titulo or "Nenhuma")
+end
 
 Configuracoes.Criar(Paginas.Configuracoes, Cores, Janela)
 
@@ -208,6 +243,25 @@ local function CriarInterruptor(Pagina, Nome, PosicaoY, Callback)
         EstaAtivo = function() return Ativo end
     }
 end
+
+local InterruptorMissoes = CriarInterruptor(Paginas.Missoes, "Auto Missão", 270, function(Ligar)
+    if Ligar then
+        local Ok, Resultado = pcall(function()
+            return MissoesAuto.Iniciar(AtualizarPainelMissoes)
+        end)
+        if Ok and Resultado ~= false then
+            SistemaNotificacoes.Enviar("Auto Missão ligado", "Sucesso")
+            return true
+        end
+        SistemaNotificacoes.Enviar("Não foi possível iniciar as missões", "Erro")
+        if not Ok then warn("[Missoes] " .. tostring(Resultado)) end
+        return false
+    end
+
+    MissoesAuto.Parar()
+    AtualizarPainelMissoes(MissoesAuto.ObterStatus())
+    SistemaNotificacoes.Enviar("Auto Missão desligado", "Info")
+end)
 
 local InterruptorMaterial = CriarInterruptor(Paginas.Farm, "Material", 142, function(Ligar)
     if Ligar then
