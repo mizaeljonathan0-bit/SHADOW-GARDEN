@@ -9,10 +9,7 @@ end
 
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
--- CONFIGURAÇÕES
 local Cores = require("Config/Cores")
-
--- INTERFACE
 local Painel = require("Panels/Estrutura/Painel")
 local Sidebar = require("Panels/Estrutura/Sidebar")
 local CriadorBotoes = require("Panels/Componentes/Botoes")
@@ -20,34 +17,27 @@ local Minimizar = require("Panels/Estrutura/Minimizar")
 local SeletorMateriais = require("Panels/Componentes/SeletorMateriais")
 local SeletorIlhas = require("Panels/Componentes/SeletorIlhas")
 
--- AUTOMAÇÃO
 local Farmador = require("Scripts/Automacao/Farmador")
 local AutoMaterial = require("Scripts/Automacao/AutoMaterial")
 local AutoFarm = require("Scripts/Personalizados/AutoFarm")
 local MissoesAuto = require("Scripts/Automacao/Missoes")
 
--- SISTEMAS
 local Navegacao = require("Sistemas/Navegacao")
 local Configuracoes = require("Sistemas/Configuracoes")
 local Notificacoes = require("Sistemas/Notificacoes")
-
--- ANIMAÇÕES
 local Entrada = require("Animacoes/Entrada")
 local Transicoes = require("Animacoes/Transicoes")
 
--- CRIAR PAINEL
 local Interface = Painel.Criar(PlayerGui, Cores)
 local Janela = Interface.Janela
 local Conteudo = Interface.Conteudo
 local ScreenGui = Interface.ScreenGui
 local SistemaNotificacoes = Notificacoes.Criar(ScreenGui, Cores)
 
--- SIDEBAR E NAVEGAÇÃO
 local Menu = Sidebar.Criar(Janela, Cores)
 local NavegacaoSistema = Navegacao.Criar(Conteudo, Cores)
 local Paginas = NavegacaoSistema.Paginas
 
--- APRESENTAÇÃO DAS PÁGINAS
 local function CriarApresentacao(Pagina, Titulo, Descricao)
     if not Pagina then return end
 
@@ -85,49 +75,44 @@ local function CriarApresentacao(Pagina, Titulo, Descricao)
 end
 
 CriarApresentacao(Paginas.Inicio, "Bem-vindo ao Shadow Garden", "Painel principal.")
-CriarApresentacao(Paginas.Farm, "Farm de Material", "Selecione um material e inicie a coleta.")
+CriarApresentacao(Paginas.Farm, "Farm", "Controles compactos de coleta e farm de nível.")
 CriarApresentacao(Paginas.Combate, "Combate", "Recursos de combate.")
 CriarApresentacao(Paginas.Teleporte, "Teleporte", "Selecione seu destino.")
 CriarApresentacao(Paginas.Inventario, "Inventário", "Organização do inventário.")
-CriarApresentacao(Paginas.Missoes, "Missões", "Acompanhe suas missões.")
-
--- PAINEL DE ACOMPANHAMENTO DA MISSÃO ATUAL
-local function CriarTextoMissao(Nome, Texto, PosicaoY, Cor)
-    local Label = Instance.new("TextLabel")
-    Label.Name = Nome
-    Label.Size = UDim2.new(1, -24, 0, 28)
-    Label.Position = UDim2.fromOffset(12, PosicaoY)
-    Label.BackgroundColor3 = Cores.FundoSecundario
-    Label.BackgroundTransparency = 0.15
-    Label.BorderSizePixel = 0
-    Label.Text = Texto
-    Label.TextColor3 = Cor or Cores.Lavanda
-    Label.TextSize = 13
-    Label.Font = Enum.Font.GothamMedium
-    Label.TextXAlignment = Enum.TextXAlignment.Left
-    Label.TextTruncate = Enum.TextTruncate.AtEnd
-    Label.Parent = Paginas.Missoes
-    local Canto = Instance.new("UICorner")
-    Canto.CornerRadius = UDim.new(0, 7)
-    Canto.Parent = Label
-    return Label
-end
-
-local TextoStatusMissao = CriarTextoMissao("StatusMissao", "Status: Auto Missão desligado", 112, Cores.TextoSecundario)
-local TextoAlvoMissao = CriarTextoMissao("AlvoMissao", "Alvo: --", 148)
-local TextoNivelMissao = CriarTextoMissao("NivelMissao", "Seu nível: --", 184)
-local TextoQuestAceita = CriarTextoMissao("QuestAceita", "Missão do jogo: aguardando", 220, Cores.TextoPrincipal)
-
-local function AtualizarPainelMissoes(Status)
-    TextoStatusMissao.Text = "Status: " .. tostring(Status.texto or "Aguardando")
-    TextoAlvoMissao.Text = "Alvo: " .. tostring(Status.alvo or "Nenhum")
-    TextoNivelMissao.Text = "Seu nível: " .. tostring(Status.nivel or "--")
-    TextoQuestAceita.Text = "Missão do jogo: " .. tostring(Status.titulo or "Nenhuma")
-end
+CriarApresentacao(Paginas.Missoes, "Missões", "Missão atualmente aceita no jogo.")
 
 Configuracoes.Criar(Paginas.Configuracoes, Cores, Janela)
 
--- SELETOR DE MATERIAIS
+local TextoMissaoAtual = Instance.new("TextLabel")
+TextoMissaoAtual.Name = "MissaoAtual"
+TextoMissaoAtual.Size = UDim2.new(1, -24, 0, 48)
+TextoMissaoAtual.Position = UDim2.fromOffset(12, 112)
+TextoMissaoAtual.BackgroundColor3 = Cores.FundoSecundario
+TextoMissaoAtual.BackgroundTransparency = 0.12
+TextoMissaoAtual.BorderSizePixel = 0
+TextoMissaoAtual.Text = "Nenhuma missão ativa"
+TextoMissaoAtual.TextColor3 = Cores.TextoSecundario
+TextoMissaoAtual.TextSize = 13
+TextoMissaoAtual.Font = Enum.Font.GothamMedium
+TextoMissaoAtual.TextWrapped = true
+TextoMissaoAtual.TextXAlignment = Enum.TextXAlignment.Left
+TextoMissaoAtual.Parent = Paginas.Missoes
+Instance.new("UICorner", TextoMissaoAtual).CornerRadius = UDim.new(0, 7)
+
+local function AtualizarMissaoAtual()
+    local ativa, tituloJogo = MissoesAuto.LerMissaoDoJogo()
+    if not ativa then
+        TextoMissaoAtual.Text = "Nenhuma missão ativa"
+        TextoMissaoAtual.TextColor3 = Cores.TextoSecundario
+        return
+    end
+
+    local dados = MissoesAuto.ObterMissaoCorreta()
+    local nome = dados and (dados.missao .. " / " .. dados.mob) or tituloJogo
+    TextoMissaoAtual.Text = "Missão atual: " .. tostring(nome)
+    TextoMissaoAtual.TextColor3 = Cores.Lavanda
+end
+
 local SistemaMateriais = SeletorMateriais.Criar(
     Paginas.Farm,
     Cores,
@@ -136,7 +121,6 @@ local SistemaMateriais = SeletorMateriais.Criar(
     end
 )
 
--- SELETOR DE ILHAS
 local SistemaIlhas = SeletorIlhas.Criar(
     Paginas.Teleporte,
     Cores,
@@ -144,7 +128,6 @@ local SistemaIlhas = SeletorIlhas.Criar(
     function(Ativo) print("Interruptor de teleporte:", Ativo) end
 )
 
--- NAVEGAÇÃO DE BOTÕES
 local EmTransicao = false
 local function TrocarCategoria(Nome)
     local PaginaNova = Paginas[Nome]
@@ -153,7 +136,6 @@ local function TrocarCategoria(Nome)
 
     local PaginaAntiga = Paginas[NavegacaoSistema.PaginaAtual]
     EmTransicao = true
-
     if PaginaAntiga then
         Transicoes.Executar(PaginaAntiga, PaginaNova)
     else
@@ -167,28 +149,25 @@ local SistemaBotoes = CriadorBotoes.Criar(Menu.Lista, Cores, NavegacaoSistema.Ca
 NavegacaoSistema.TrocarPagina("Inicio")
 SistemaBotoes.Selecionar("Inicio")
 
--- =========================================================
--- CONTROLES COMPACTOS DE FARM
--- =========================================================
-
-AutoMaterial.Iniciar(SistemaMateriais, function(NomeMaterial)
-    Farmador.Farmar(NomeMaterial)
-end, function()
-    if Farmador.Parar then Farmador.Parar() end
-end)
-
-local function CriarInterruptor(Pagina, Nome, PosicaoY, Callback)
+local function CriarInterruptor(Pagina, Nome, Posicao, Largura, Callback)
     local Linha = Instance.new("Frame")
     Linha.Name = "Linha" .. Nome:gsub("%s+", "")
-    Linha.Size = UDim2.new(0.31, 0, 0, 36)
-    Linha.Position = UDim2.new(0.67, 0, 0, PosicaoY)
-    Linha.BackgroundTransparency = 1
+    Linha.Size = UDim2.new(Largura, 0, 0, 48)
+    Linha.Position = Posicao
+    Linha.BackgroundColor3 = Cores.FundoSecundario
+    Linha.BackgroundTransparency = 0.12
+    Linha.BorderSizePixel = 0
     Linha.Parent = Pagina
+    Instance.new("UICorner", Linha).CornerRadius = UDim.new(0, 7)
+    local Borda = Instance.new("UIStroke", Linha)
+    Borda.Color = Cores.Borda
+    Borda.Thickness = 1
 
     local Texto = Instance.new("TextLabel")
-    Texto.Size = UDim2.new(1, -48, 1, 0)
+    Texto.Size = UDim2.new(1, -54, 1, 0)
+    Texto.Position = UDim2.fromOffset(10, 0)
     Texto.BackgroundTransparency = 1
-    Texto.Text = Nome
+    Texto.Text = Nome .. "  •  Desligado"
     Texto.TextColor3 = Cores.Lavanda
     Texto.TextSize = 11
     Texto.Font = Enum.Font.GothamMedium
@@ -197,8 +176,8 @@ local function CriarInterruptor(Pagina, Nome, PosicaoY, Callback)
 
     local Trilha = Instance.new("TextButton")
     Trilha.Name = "Interruptor"
-    Trilha.Size = UDim2.fromOffset(44, 24)
-    Trilha.Position = UDim2.new(1, -44, 0.5, -12)
+    Trilha.Size = UDim2.fromOffset(38, 22)
+    Trilha.Position = UDim2.new(1, -46, 0.5, -11)
     Trilha.BackgroundColor3 = Color3.fromRGB(65, 60, 72)
     Trilha.Text = ""
     Trilha.AutoButtonColor = false
@@ -206,8 +185,7 @@ local function CriarInterruptor(Pagina, Nome, PosicaoY, Callback)
     Instance.new("UICorner", Trilha).CornerRadius = UDim.new(1, 0)
 
     local Pino = Instance.new("Frame")
-    Pino.Name = "Pino"
-    Pino.Size = UDim2.fromOffset(18, 18)
+    Pino.Size = UDim2.fromOffset(16, 16)
     Pino.Position = UDim2.fromOffset(3, 3)
     Pino.BackgroundColor3 = Color3.fromRGB(245, 240, 255)
     Pino.BorderSizePixel = 0
@@ -217,7 +195,8 @@ local function CriarInterruptor(Pagina, Nome, PosicaoY, Callback)
     local Ativo = false
     local function AtualizarVisual()
         Trilha.BackgroundColor3 = Ativo and Cores.RoxoNeon or Color3.fromRGB(65, 60, 72)
-        Pino.Position = Ativo and UDim2.new(1, -21, 0, 3) or UDim2.fromOffset(3, 3)
+        Pino.Position = Ativo and UDim2.new(1, -19, 0, 3) or UDim2.fromOffset(3, 3)
+        Texto.Text = Nome .. (Ativo and "  •  Ligado" or "  •  Desligado")
     end
 
     Trilha.Activated:Connect(function()
@@ -227,76 +206,95 @@ local function CriarInterruptor(Pagina, Nome, PosicaoY, Callback)
             AtualizarVisual()
             return
         end
-
-        local Iniciado = Callback(true)
-        if Iniciado ~= false then
+        local iniciou = Callback(true)
+        if iniciou ~= false then
             Ativo = true
             AtualizarVisual()
         end
     end)
 
     return {
-        Definir = function(NovoEstado)
-            Ativo = NovoEstado == true
+        Definir = function(valor)
+            Ativo = valor == true
             AtualizarVisual()
         end,
         EstaAtivo = function() return Ativo end
     }
 end
 
-local InterruptorMissoes = CriarInterruptor(Paginas.Missoes, "Auto Missão", 270, function(Ligar)
-    if Ligar then
-        local Ok, Resultado = pcall(function()
-            return MissoesAuto.Iniciar(AtualizarPainelMissoes)
-        end)
-        if Ok and Resultado ~= false then
-            SistemaNotificacoes.Enviar("Auto Missão ligado", "Sucesso")
-            return true
-        end
-        SistemaNotificacoes.Enviar("Não foi possível iniciar as missões", "Erro")
-        if not Ok then warn("[Missoes] " .. tostring(Resultado)) end
-        return false
-    end
-
-    MissoesAuto.Parar()
-    AtualizarPainelMissoes(MissoesAuto.ObterStatus())
-    SistemaNotificacoes.Enviar("Auto Missão desligado", "Info")
-end)
-
-local InterruptorMaterial = CriarInterruptor(Paginas.Farm, "Material", 142, function(Ligar)
-    if Ligar then
-        AutoMaterial.Ativar()
-        if AutoMaterial.EstaAtivo() then
-            SistemaNotificacoes.Enviar("Auto Material ligado", "Sucesso")
-            return true
-        end
-        SistemaNotificacoes.Enviar("Não foi possível iniciar o Auto Material", "Erro")
-        return false
-    end
-
-    AutoMaterial.Desativar()
+AutoMaterial.Iniciar(SistemaMateriais, function(NomeMaterial)
+    Farmador.Farmar(NomeMaterial)
+end, function()
     if Farmador.Parar then Farmador.Parar() end
-    SistemaNotificacoes.Enviar("Auto Material desligado", "Info")
 end)
 
-local InterruptorAutoFarm = CriarInterruptor(Paginas.Farm, "Auto Farm", 232, function(Ligar)
-    if Ligar then
-        local Ok, Resultado = pcall(AutoFarm.Iniciar)
-        if Ok and Resultado ~= false then
-            SistemaNotificacoes.Enviar("Auto Farm ligado", "Sucesso")
+local InterruptorMaterial = CriarInterruptor(
+    Paginas.Farm,
+    "Materiais",
+    UDim2.new(0, 10, 0, 112),
+    0.39,
+    function(Ligar)
+        if Ligar then
+            AutoMaterial.Ativar()
+            if AutoMaterial.EstaAtivo() then
+                SistemaNotificacoes.Enviar("Auto Material ligado", "Sucesso")
+                return true
+            end
+            return false
+        end
+        AutoMaterial.Desativar()
+        if Farmador.Parar then Farmador.Parar() end
+    end
+)
+
+SistemaMateriais.Painel.Size = UDim2.new(0.57, -12, 0, 48)
+SistemaMateriais.Painel.Position = UDim2.new(0.43, 2, 0, 112)
+SistemaMateriais.Titulo.Visible = false
+SistemaMateriais.Botao.Size = UDim2.new(1, -12, 0, 34)
+SistemaMateriais.Botao.Position = UDim2.fromOffset(6, 7)
+SistemaMateriais.Lista.Position = UDim2.new(0, 6, 0, 44)
+SistemaMateriais.Lista.Size = UDim2.new(1, -12, 0, 130)
+
+local InterruptorAutoFarm = CriarInterruptor(
+    Paginas.Farm,
+    "Farm de Level",
+    UDim2.new(0, 10, 0, 170),
+    0.96,
+    function(Ligar)
+        if Ligar then
+            local okMissao, resultadoMissao = pcall(function()
+                return MissoesAuto.Iniciar(AtualizarMissaoAtual)
+            end)
+            if not okMissao or resultadoMissao == false then
+                if not okMissao then warn("[Missoes] " .. tostring(resultadoMissao)) end
+                return false
+            end
+
+            local okFarm, resultadoFarm = pcall(AutoFarm.Iniciar)
+            if not okFarm or resultadoFarm == false then
+                MissoesAuto.Parar()
+                if not okFarm then warn("[AutoFarm] " .. tostring(resultadoFarm)) end
+                SistemaNotificacoes.Enviar("Não foi possível iniciar o Farm de Level", "Erro")
+                return false
+            end
+            SistemaNotificacoes.Enviar("Farm de Level ligado", "Sucesso")
             return true
         end
-        SistemaNotificacoes.Enviar("Adicione seu script em Scripts/Personalizados/AutoFarm.lua", "Info")
-        if not Ok then warn("[AutoFarm] " .. tostring(Resultado)) end
-        return false
-    end
 
-    pcall(AutoFarm.Parar)
-    SistemaNotificacoes.Enviar("Auto Farm desligado", "Info")
+        AutoFarm.Parar()
+        MissoesAuto.Parar()
+        AtualizarMissaoAtual()
+        SistemaNotificacoes.Enviar("Farm de Level desligado", "Info")
+    end
+)
+
+task.spawn(function()
+    while ScreenGui.Parent do
+        pcall(AtualizarMissaoAtual)
+        task.wait(0.5)
+    end
 end)
 
--- MINIMIZAR E ANIMAÇÃO
 Minimizar.Criar(ScreenGui, Janela, Cores)
 Entrada.Executar(Janela)
-
 print("SHADOW GARDEN carregado com sucesso!")
