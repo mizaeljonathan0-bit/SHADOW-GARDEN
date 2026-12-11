@@ -324,10 +324,7 @@ return (function(oldRequire, ...)
 
         local PlayerGui = Player:WaitForChild("PlayerGui")
 
-        -- CONFIGURAÇÕES
         local Cores = require("Config/Cores")
-
-        -- INTERFACE
         local Painel = require("Panels/Estrutura/Painel")
         local Sidebar = require("Panels/Estrutura/Sidebar")
         local CriadorBotoes = require("Panels/Componentes/Botoes")
@@ -335,34 +332,27 @@ return (function(oldRequire, ...)
         local SeletorMateriais = require("Panels/Componentes/SeletorMateriais")
         local SeletorIlhas = require("Panels/Componentes/SeletorIlhas")
 
-        -- AUTOMAÇÃO
         local Farmador = require("Scripts/Automacao/Farmador")
         local AutoMaterial = require("Scripts/Automacao/AutoMaterial")
         local AutoFarm = require("Scripts/Personalizados/AutoFarm")
         local MissoesAuto = require("Scripts/Automacao/Missoes")
 
-        -- SISTEMAS
         local Navegacao = require("Sistemas/Navegacao")
         local Configuracoes = require("Sistemas/Configuracoes")
         local Notificacoes = require("Sistemas/Notificacoes")
-
-        -- ANIMAÇÕES
         local Entrada = require("Animacoes/Entrada")
         local Transicoes = require("Animacoes/Transicoes")
 
-        -- CRIAR PAINEL
         local Interface = Painel.Criar(PlayerGui, Cores)
         local Janela = Interface.Janela
         local Conteudo = Interface.Conteudo
         local ScreenGui = Interface.ScreenGui
         local SistemaNotificacoes = Notificacoes.Criar(ScreenGui, Cores)
 
-        -- SIDEBAR E NAVEGAÇÃO
         local Menu = Sidebar.Criar(Janela, Cores)
         local NavegacaoSistema = Navegacao.Criar(Conteudo, Cores)
         local Paginas = NavegacaoSistema.Paginas
 
-        -- APRESENTAÇÃO DAS PÁGINAS
         local function CriarApresentacao(Pagina, Titulo, Descricao)
             if not Pagina then return end
 
@@ -400,49 +390,44 @@ return (function(oldRequire, ...)
         end
 
         CriarApresentacao(Paginas.Inicio, "Bem-vindo ao Shadow Garden", "Painel principal.")
-        CriarApresentacao(Paginas.Farm, "Farm de Material", "Selecione um material e inicie a coleta.")
+        CriarApresentacao(Paginas.Farm, "Farm", "Controles compactos de coleta e farm de nível.")
         CriarApresentacao(Paginas.Combate, "Combate", "Recursos de combate.")
         CriarApresentacao(Paginas.Teleporte, "Teleporte", "Selecione seu destino.")
         CriarApresentacao(Paginas.Inventario, "Inventário", "Organização do inventário.")
-        CriarApresentacao(Paginas.Missoes, "Missões", "Acompanhe suas missões.")
-
-        -- PAINEL DE ACOMPANHAMENTO DA MISSÃO ATUAL
-        local function CriarTextoMissao(Nome, Texto, PosicaoY, Cor)
-            local Label = Instance.new("TextLabel")
-            Label.Name = Nome
-            Label.Size = UDim2.new(1, -24, 0, 28)
-            Label.Position = UDim2.fromOffset(12, PosicaoY)
-            Label.BackgroundColor3 = Cores.FundoSecundario
-            Label.BackgroundTransparency = 0.15
-            Label.BorderSizePixel = 0
-            Label.Text = Texto
-            Label.TextColor3 = Cor or Cores.Lavanda
-            Label.TextSize = 13
-            Label.Font = Enum.Font.GothamMedium
-            Label.TextXAlignment = Enum.TextXAlignment.Left
-            Label.TextTruncate = Enum.TextTruncate.AtEnd
-            Label.Parent = Paginas.Missoes
-            local Canto = Instance.new("UICorner")
-            Canto.CornerRadius = UDim.new(0, 7)
-            Canto.Parent = Label
-            return Label
-        end
-
-        local TextoStatusMissao = CriarTextoMissao("StatusMissao", "Status: Auto Missão desligado", 112, Cores.TextoSecundario)
-        local TextoAlvoMissao = CriarTextoMissao("AlvoMissao", "Alvo: --", 148)
-        local TextoNivelMissao = CriarTextoMissao("NivelMissao", "Seu nível: --", 184)
-        local TextoQuestAceita = CriarTextoMissao("QuestAceita", "Missão do jogo: aguardando", 220, Cores.TextoPrincipal)
-
-        local function AtualizarPainelMissoes(Status)
-            TextoStatusMissao.Text = "Status: " .. tostring(Status.texto or "Aguardando")
-            TextoAlvoMissao.Text = "Alvo: " .. tostring(Status.alvo or "Nenhum")
-            TextoNivelMissao.Text = "Seu nível: " .. tostring(Status.nivel or "--")
-            TextoQuestAceita.Text = "Missão do jogo: " .. tostring(Status.titulo or "Nenhuma")
-        end
+        CriarApresentacao(Paginas.Missoes, "Missões", "Missão atualmente aceita no jogo.")
 
         Configuracoes.Criar(Paginas.Configuracoes, Cores, Janela)
 
-        -- SELETOR DE MATERIAIS
+        local TextoMissaoAtual = Instance.new("TextLabel")
+        TextoMissaoAtual.Name = "MissaoAtual"
+        TextoMissaoAtual.Size = UDim2.new(1, -24, 0, 48)
+        TextoMissaoAtual.Position = UDim2.fromOffset(12, 112)
+        TextoMissaoAtual.BackgroundColor3 = Cores.FundoSecundario
+        TextoMissaoAtual.BackgroundTransparency = 0.12
+        TextoMissaoAtual.BorderSizePixel = 0
+        TextoMissaoAtual.Text = "Nenhuma missão ativa"
+        TextoMissaoAtual.TextColor3 = Cores.TextoSecundario
+        TextoMissaoAtual.TextSize = 13
+        TextoMissaoAtual.Font = Enum.Font.GothamMedium
+        TextoMissaoAtual.TextWrapped = true
+        TextoMissaoAtual.TextXAlignment = Enum.TextXAlignment.Left
+        TextoMissaoAtual.Parent = Paginas.Missoes
+        Instance.new("UICorner", TextoMissaoAtual).CornerRadius = UDim.new(0, 7)
+
+        local function AtualizarMissaoAtual()
+            local ativa, tituloJogo = MissoesAuto.LerMissaoDoJogo()
+            if not ativa then
+                TextoMissaoAtual.Text = "Nenhuma missão ativa"
+                TextoMissaoAtual.TextColor3 = Cores.TextoSecundario
+                return
+            end
+
+            local dados = MissoesAuto.ObterMissaoCorreta()
+            local nome = dados and (dados.missao .. " / " .. dados.mob) or tituloJogo
+            TextoMissaoAtual.Text = "Missão atual: " .. tostring(nome)
+            TextoMissaoAtual.TextColor3 = Cores.Lavanda
+        end
+
         local SistemaMateriais = SeletorMateriais.Criar(
             Paginas.Farm,
             Cores,
@@ -451,7 +436,6 @@ return (function(oldRequire, ...)
             end
         )
 
-        -- SELETOR DE ILHAS
         local SistemaIlhas = SeletorIlhas.Criar(
             Paginas.Teleporte,
             Cores,
@@ -459,7 +443,6 @@ return (function(oldRequire, ...)
             function(Ativo) print("Interruptor de teleporte:", Ativo) end
         )
 
-        -- NAVEGAÇÃO DE BOTÕES
         local EmTransicao = false
         local function TrocarCategoria(Nome)
             local PaginaNova = Paginas[Nome]
@@ -468,7 +451,6 @@ return (function(oldRequire, ...)
 
             local PaginaAntiga = Paginas[NavegacaoSistema.PaginaAtual]
             EmTransicao = true
-
             if PaginaAntiga then
                 Transicoes.Executar(PaginaAntiga, PaginaNova)
             else
@@ -482,28 +464,25 @@ return (function(oldRequire, ...)
         NavegacaoSistema.TrocarPagina("Inicio")
         SistemaBotoes.Selecionar("Inicio")
 
-        -- =========================================================
-        -- CONTROLES COMPACTOS DE FARM
-        -- =========================================================
-
-        AutoMaterial.Iniciar(SistemaMateriais, function(NomeMaterial)
-            Farmador.Farmar(NomeMaterial)
-        end, function()
-            if Farmador.Parar then Farmador.Parar() end
-        end)
-
-        local function CriarInterruptor(Pagina, Nome, PosicaoY, Callback)
+        local function CriarInterruptor(Pagina, Nome, Posicao, Largura, Callback)
             local Linha = Instance.new("Frame")
             Linha.Name = "Linha" .. Nome:gsub("%s+", "")
-            Linha.Size = UDim2.new(0.31, 0, 0, 36)
-            Linha.Position = UDim2.new(0.67, 0, 0, PosicaoY)
-            Linha.BackgroundTransparency = 1
+            Linha.Size = UDim2.new(Largura, 0, 0, 48)
+            Linha.Position = Posicao
+            Linha.BackgroundColor3 = Cores.FundoSecundario
+            Linha.BackgroundTransparency = 0.12
+            Linha.BorderSizePixel = 0
             Linha.Parent = Pagina
+            Instance.new("UICorner", Linha).CornerRadius = UDim.new(0, 7)
+            local Borda = Instance.new("UIStroke", Linha)
+            Borda.Color = Cores.Borda
+            Borda.Thickness = 1
 
             local Texto = Instance.new("TextLabel")
-            Texto.Size = UDim2.new(1, -48, 1, 0)
+            Texto.Size = UDim2.new(1, -54, 1, 0)
+            Texto.Position = UDim2.fromOffset(10, 0)
             Texto.BackgroundTransparency = 1
-            Texto.Text = Nome
+            Texto.Text = Nome .. "  •  Desligado"
             Texto.TextColor3 = Cores.Lavanda
             Texto.TextSize = 11
             Texto.Font = Enum.Font.GothamMedium
@@ -512,8 +491,8 @@ return (function(oldRequire, ...)
 
             local Trilha = Instance.new("TextButton")
             Trilha.Name = "Interruptor"
-            Trilha.Size = UDim2.fromOffset(44, 24)
-            Trilha.Position = UDim2.new(1, -44, 0.5, -12)
+            Trilha.Size = UDim2.fromOffset(38, 22)
+            Trilha.Position = UDim2.new(1, -46, 0.5, -11)
             Trilha.BackgroundColor3 = Color3.fromRGB(65, 60, 72)
             Trilha.Text = ""
             Trilha.AutoButtonColor = false
@@ -521,8 +500,7 @@ return (function(oldRequire, ...)
             Instance.new("UICorner", Trilha).CornerRadius = UDim.new(1, 0)
 
             local Pino = Instance.new("Frame")
-            Pino.Name = "Pino"
-            Pino.Size = UDim2.fromOffset(18, 18)
+            Pino.Size = UDim2.fromOffset(16, 16)
             Pino.Position = UDim2.fromOffset(3, 3)
             Pino.BackgroundColor3 = Color3.fromRGB(245, 240, 255)
             Pino.BorderSizePixel = 0
@@ -532,7 +510,8 @@ return (function(oldRequire, ...)
             local Ativo = false
             local function AtualizarVisual()
                 Trilha.BackgroundColor3 = Ativo and Cores.RoxoNeon or Color3.fromRGB(65, 60, 72)
-                Pino.Position = Ativo and UDim2.new(1, -21, 0, 3) or UDim2.fromOffset(3, 3)
+                Pino.Position = Ativo and UDim2.new(1, -19, 0, 3) or UDim2.fromOffset(3, 3)
+                Texto.Text = Nome .. (Ativo and "  •  Ligado" or "  •  Desligado")
             end
 
             Trilha.Activated:Connect(function()
@@ -542,78 +521,97 @@ return (function(oldRequire, ...)
                     AtualizarVisual()
                     return
                 end
-
-                local Iniciado = Callback(true)
-                if Iniciado ~= false then
+                local iniciou = Callback(true)
+                if iniciou ~= false then
                     Ativo = true
                     AtualizarVisual()
                 end
             end)
 
             return {
-                Definir = function(NovoEstado)
-                    Ativo = NovoEstado == true
+                Definir = function(valor)
+                    Ativo = valor == true
                     AtualizarVisual()
                 end,
                 EstaAtivo = function() return Ativo end
             }
         end
 
-        local InterruptorMissoes = CriarInterruptor(Paginas.Missoes, "Auto Missão", 270, function(Ligar)
-            if Ligar then
-                local Ok, Resultado = pcall(function()
-                    return MissoesAuto.Iniciar(AtualizarPainelMissoes)
-                end)
-                if Ok and Resultado ~= false then
-                    SistemaNotificacoes.Enviar("Auto Missão ligado", "Sucesso")
-                    return true
-                end
-                SistemaNotificacoes.Enviar("Não foi possível iniciar as missões", "Erro")
-                if not Ok then warn("[Missoes] " .. tostring(Resultado)) end
-                return false
-            end
-
-            MissoesAuto.Parar()
-            AtualizarPainelMissoes(MissoesAuto.ObterStatus())
-            SistemaNotificacoes.Enviar("Auto Missão desligado", "Info")
-        end)
-
-        local InterruptorMaterial = CriarInterruptor(Paginas.Farm, "Material", 142, function(Ligar)
-            if Ligar then
-                AutoMaterial.Ativar()
-                if AutoMaterial.EstaAtivo() then
-                    SistemaNotificacoes.Enviar("Auto Material ligado", "Sucesso")
-                    return true
-                end
-                SistemaNotificacoes.Enviar("Não foi possível iniciar o Auto Material", "Erro")
-                return false
-            end
-
-            AutoMaterial.Desativar()
+        AutoMaterial.Iniciar(SistemaMateriais, function(NomeMaterial)
+            Farmador.Farmar(NomeMaterial)
+        end, function()
             if Farmador.Parar then Farmador.Parar() end
-            SistemaNotificacoes.Enviar("Auto Material desligado", "Info")
         end)
 
-        local InterruptorAutoFarm = CriarInterruptor(Paginas.Farm, "Auto Farm", 232, function(Ligar)
-            if Ligar then
-                local Ok, Resultado = pcall(AutoFarm.Iniciar)
-                if Ok and Resultado ~= false then
-                    SistemaNotificacoes.Enviar("Auto Farm ligado", "Sucesso")
+        local InterruptorMaterial = CriarInterruptor(
+            Paginas.Farm,
+            "Materiais",
+            UDim2.new(0, 10, 0, 112),
+            0.39,
+            function(Ligar)
+                if Ligar then
+                    AutoMaterial.Ativar()
+                    if AutoMaterial.EstaAtivo() then
+                        SistemaNotificacoes.Enviar("Auto Material ligado", "Sucesso")
+                        return true
+                    end
+                    return false
+                end
+                AutoMaterial.Desativar()
+                if Farmador.Parar then Farmador.Parar() end
+            end
+        )
+
+        SistemaMateriais.Painel.Size = UDim2.new(0.57, -12, 0, 48)
+        SistemaMateriais.Painel.Position = UDim2.new(0.43, 2, 0, 112)
+        SistemaMateriais.Titulo.Visible = false
+        SistemaMateriais.Botao.Size = UDim2.new(1, -12, 0, 34)
+        SistemaMateriais.Botao.Position = UDim2.fromOffset(6, 7)
+        SistemaMateriais.Lista.Position = UDim2.new(0, 6, 0, 44)
+        SistemaMateriais.Lista.Size = UDim2.new(1, -12, 0, 130)
+
+        local InterruptorAutoFarm = CriarInterruptor(
+            Paginas.Farm,
+            "Farm de Level",
+            UDim2.new(0, 10, 0, 170),
+            0.96,
+            function(Ligar)
+                if Ligar then
+                    local okMissao, resultadoMissao = pcall(function()
+                        return MissoesAuto.Iniciar(AtualizarMissaoAtual)
+                    end)
+                    if not okMissao or resultadoMissao == false then
+                        if not okMissao then warn("[Missoes] " .. tostring(resultadoMissao)) end
+                        return false
+                    end
+
+                    local okFarm, resultadoFarm = pcall(AutoFarm.Iniciar)
+                    if not okFarm or resultadoFarm == false then
+                        MissoesAuto.Parar()
+                        if not okFarm then warn("[AutoFarm] " .. tostring(resultadoFarm)) end
+                        SistemaNotificacoes.Enviar("Não foi possível iniciar o Farm de Level", "Erro")
+                        return false
+                    end
+                    SistemaNotificacoes.Enviar("Farm de Level ligado", "Sucesso")
                     return true
                 end
-                SistemaNotificacoes.Enviar("Adicione seu script em Scripts/Personalizados/AutoFarm.lua", "Info")
-                if not Ok then warn("[AutoFarm] " .. tostring(Resultado)) end
-                return false
-            end
 
-            pcall(AutoFarm.Parar)
-            SistemaNotificacoes.Enviar("Auto Farm desligado", "Info")
+                AutoFarm.Parar()
+                MissoesAuto.Parar()
+                AtualizarMissaoAtual()
+                SistemaNotificacoes.Enviar("Farm de Level desligado", "Info")
+            end
+        )
+
+        task.spawn(function()
+            while ScreenGui.Parent do
+                pcall(AtualizarMissaoAtual)
+                task.wait(0.5)
+            end
         end)
 
-        -- MINIMIZAR E ANIMAÇÃO
         Minimizar.Criar(ScreenGui, Janela, Cores)
         Entrada.Executar(Janela)
-
         print("SHADOW GARDEN carregado com sucesso!")
 
       end)(unpack(_vararg))
@@ -1245,209 +1243,126 @@ return (function(oldRequire, ...)
         local SeletorMateriais = {}
 
         SeletorMateriais.Materiais = {
-            -- COMUNS
             "Raw Metal", "Hemp Rope", "Canvas Scrap", "Pine Tar", "Seashell",
-            -- INCOMUNS
             "Coral Bead", "Frostforged Iron", "Gold Leaf", "Haunted Alloy",
             "Salted Sharkskin", "Sun-Etched Tablet", "Tempered Glass",
-
-            -- RAROS
             "Arena Token Shard", "Bone Glue", "Bronze Fittings", "Champion Leather",
             "Cloud Weave", "Forge Ember", "Sky Alloy", "Steel Plate",
-
-            -- ÉPICOS
             "Blessed Water", "Brimstone Compound", "Charged Alloy", "Gladiator Steel",
             "Gladiator's Mastery Scroll", "Marble Mosaic", "Naval Shot",
-            "Obsidian Plate", "Officer's Braid", "Storm Silk",
-
-            -- LENDÁRIO
-            "Colossus Core",
+            "Obsidian Plate", "Officer's Braid", "Storm Silk", "Colossus Core",
         }
 
         local COR_ITEM_NORMAL = Color3.fromRGB(29, 23, 38)
 
         function SeletorMateriais.Criar(Pagina, Cores, Callback)
+            local Sistema = {Selecionado=nil, Botoes={}, Aberta=false, Callback=Callback}
 
-            -- =========================================================
-            -- ESTADO DO SISTEMA
-            -- =========================================================
-            local Sistema = {
-                Selecionado = nil,   -- nome do material escolhido (ou nil)
-                Botoes      = {},    -- [nome] = TextButton
-                Aberta      = false, -- dropdown aberto?
-                Callback    = Callback,
-            }
-
-            -- =========================================================
-            -- CONSTRUÇÃO DA UI
-            -- =========================================================
             local Painel = Instance.new("Frame")
-            Painel.Name                   = "PainelMateriais"
-            Painel.Size                   = UDim2.new(0.62, -15, 0, 100)
-            Painel.Position               = UDim2.new(0, 10, 0, 110)
-            Painel.BackgroundColor3       = Cores.FundoSecundario
-            Painel.BorderSizePixel        = 0
-            Painel.Parent                 = Pagina
-
-            Instance.new("UICorner", Painel).CornerRadius = UDim.new(0, 8)
+            Painel.Name = "PainelMateriais"
+            Painel.Size = UDim2.new(0.57, -12, 0, 48)
+            Painel.Position = UDim2.new(0.43, 2, 0, 112)
+            Painel.BackgroundColor3 = Cores.FundoSecundario
+            Painel.BackgroundTransparency = 0.12
+            Painel.BorderSizePixel = 0
+            Painel.Parent = Pagina
+            Instance.new("UICorner", Painel).CornerRadius = UDim.new(0, 7)
             local Borda = Instance.new("UIStroke", Painel)
-            Borda.Color     = Cores.Borda
+            Borda.Color = Cores.Borda
             Borda.Thickness = 1
 
-            local Titulo = Instance.new("TextLabel")
-            Titulo.Size                   = UDim2.new(1, -20, 0, 25)
-            Titulo.Position               = UDim2.fromOffset(10, 7)
-            Titulo.BackgroundTransparency = 1
-            Titulo.Text                   = "Materiais"
-            Titulo.TextColor3             = Cores.Lavanda
-            Titulo.TextSize               = 14
-            Titulo.Font                   = Enum.Font.GothamBold
-            Titulo.TextXAlignment         = Enum.TextXAlignment.Left
-            Titulo.Parent                 = Painel
-
             local Botao = Instance.new("TextButton")
-            Botao.Name              = "AbrirLista"
-            Botao.Size              = UDim2.new(1, -20, 0, 38)
-            Botao.Position          = UDim2.fromOffset(10, 42)
-            Botao.BackgroundColor3  = Color3.fromRGB(32, 24, 43)
-            Botao.BorderSizePixel   = 0
-            Botao.TextColor3        = Cores.TextoPrincipal
-            Botao.TextScaled         = true
-            local LimiteTextoBotao = Instance.new("UITextSizeConstraint")
-            LimiteTextoBotao.MinTextSize = 9
-            LimiteTextoBotao.MaxTextSize = 12
-            LimiteTextoBotao.Parent = Botao
-            Botao.Font              = Enum.Font.GothamMedium
-            Botao.Text              = "Selecionar material     ▼"
-            Botao.Parent            = Painel
-
+            Botao.Name = "AbrirLista"
+            Botao.Size = UDim2.new(1, -12, 0, 34)
+            Botao.Position = UDim2.fromOffset(6, 7)
+            Botao.BackgroundColor3 = Color3.fromRGB(32, 24, 43)
+            Botao.BorderSizePixel = 0
+            Botao.TextColor3 = Cores.TextoPrincipal
+            Botao.TextSize = 11
+            Botao.Font = Enum.Font.GothamMedium
+            Botao.Text = "Lista de materiais  ▼"
+            Botao.Parent = Painel
             Instance.new("UICorner", Botao).CornerRadius = UDim.new(0, 6)
 
             local Lista = Instance.new("ScrollingFrame")
-            Lista.Name                  = "ListaMateriais"
-            Lista.Size                  = UDim2.new(1, -20, 0, 120)
-            Lista.Position              = UDim2.fromOffset(10, 85)
-            Lista.BackgroundColor3      = Color3.fromRGB(20, 16, 27)
-            Lista.BorderSizePixel       = 0
-            Lista.ScrollBarThickness    = 3
-            Lista.ScrollBarImageColor3  = Cores.RoxoNeon
-            Lista.CanvasSize            = UDim2.new(0, 0, 0, 0)
-            Lista.AutomaticCanvasSize   = Enum.AutomaticSize.Y
-            Lista.ClipsDescendants      = true   -- NOVO: evita itens vazando
-            Lista.Visible               = false
-            Lista.Parent                = Painel
-
+            Lista.Name = "ListaMateriais"
+            Lista.Size = UDim2.new(1, -12, 0, 130)
+            Lista.Position = UDim2.new(0, 6, 0, 44)
+            Lista.BackgroundColor3 = Color3.fromRGB(20, 16, 27)
+            Lista.BorderSizePixel = 0
+            Lista.ScrollBarThickness = 3
+            Lista.ScrollBarImageColor3 = Cores.RoxoNeon
+            Lista.CanvasSize = UDim2.new(0, 0, 0, 0)
+            Lista.AutomaticCanvasSize = Enum.AutomaticSize.Y
+            Lista.Visible = false
+            Lista.ZIndex = 10
+            Lista.Parent = Painel
             Instance.new("UICorner", Lista).CornerRadius = UDim.new(0, 6)
 
             local Layout = Instance.new("UIListLayout")
-            Layout.Padding   = UDim.new(0, 4)
+            Layout.Padding = UDim.new(0, 4)
             Layout.SortOrder = Enum.SortOrder.LayoutOrder
-            Layout.Parent    = Lista
+            Layout.Parent = Lista
 
-            -- =========================================================
-            -- FUNÇÕES INTERNAS
-            -- =========================================================
-
-            -- Texto do botão principal, sempre consistente
-            local function AtualizarTextoBotao()
-                local Base = Sistema.Selecionado or "Selecionar material"
-                local Seta = Sistema.Aberta and "▲" or "▼"
-                Botao.Text = Base .. "     " .. Seta
+            local function AtualizarTexto()
+                Botao.Text = (Sistema.Selecionado or "Lista de materiais") .. (Sistema.Aberta and "  ▲" or "  ▼")
             end
 
-            -- Aplica seleção visual + lógica (usado pelo clique E pela API pública)
             local function AplicarSelecao(Nome)
                 Sistema.Selecionado = Nome
-
                 for NomeMat, Btn in pairs(Sistema.Botoes) do
-                    Btn.BackgroundColor3 = (NomeMat == Nome)
-                        and Cores.RoxoEscuro
-                        or  COR_ITEM_NORMAL
+                    Btn.BackgroundColor3 = (NomeMat == Nome) and Cores.RoxoEscuro or COR_ITEM_NORMAL
                 end
-
                 Sistema.Aberta = false
-                Lista.Visible  = false
-                Painel.Size    = UDim2.new(0.62, -15, 0, 100)
-                AtualizarTextoBotao()
-
-                if Sistema.Callback then
-                    Sistema.Callback(Nome)
-                end
+                Lista.Visible = false
+                AtualizarTexto()
+                if Sistema.Callback then Sistema.Callback(Nome) end
             end
 
-            -- =========================================================
-            -- CRIAÇÃO DOS BOTÕES DE MATERIAL
-            -- =========================================================
             for Ordem, Nome in ipairs(SeletorMateriais.Materiais) do
                 local Item = Instance.new("TextButton")
-                Item.Name              = "Material_" .. Ordem
-                Item.Size              = UDim2.new(1, -6, 0, 30)
-                Item.BackgroundColor3  = COR_ITEM_NORMAL
-                Item.BorderSizePixel   = 0
-                Item.Text              = Nome
-                Item.TextColor3        = Cores.TextoPrincipal
-                Item.TextSize          = 11
-                Item.Font              = Enum.Font.GothamMedium
-                Item.LayoutOrder       = Ordem
-                Item.Parent            = Lista
-
+                Item.Name = "Material_" .. Ordem
+                Item.Size = UDim2.new(1, -6, 0, 30)
+                Item.BackgroundColor3 = COR_ITEM_NORMAL
+                Item.BorderSizePixel = 0
+                Item.Text = Nome
+                Item.TextColor3 = Cores.TextoPrincipal
+                Item.TextSize = 11
+                Item.Font = Enum.Font.GothamMedium
+                Item.LayoutOrder = Ordem
+                Item.ZIndex = 11
+                Item.Parent = Lista
                 Instance.new("UICorner", Item).CornerRadius = UDim.new(0, 5)
-
-                Item.Activated:Connect(function()
-                    AplicarSelecao(Nome)
-                end)
-
+                Item.Activated:Connect(function() AplicarSelecao(Nome) end)
                 Sistema.Botoes[Nome] = Item
             end
 
-            -- =========================================================
-            -- ABRIR / FECHAR LISTA
-            -- =========================================================
             Botao.Activated:Connect(function()
                 Sistema.Aberta = not Sistema.Aberta
-                Lista.Visible  = Sistema.Aberta
-
-                Painel.Size = Sistema.Aberta
-                    and UDim2.new(0.62, -15, 0, 215)
-                    or  UDim2.new(0.62, -15, 0, 100)
-
-                AtualizarTextoBotao()
+                Lista.Visible = Sistema.Aberta
+                AtualizarTexto()
             end)
 
-            -- =========================================================
-            -- API PÚBLICA
-            -- =========================================================
-
-            -- Seleciona um material por nome (usado pelo AutoMaterial depois)
             function Sistema.Selecionar(Nome)
-                if Sistema.Botoes[Nome] then
-                    AplicarSelecao(Nome)
-                    return true
-                end
+                if Sistema.Botoes[Nome] then AplicarSelecao(Nome) return true end
                 return false
             end
 
-            -- Remove a seleção atual
             function Sistema.Limpar()
                 AplicarSelecao(nil)
-                Botao.Text = "Selecionar material     ▼"
+                AtualizarTexto()
             end
 
-            -- Retorna a lista de nomes (para debug / auto)
             function Sistema.Listar()
                 local T = {}
-                for Nome in pairs(Sistema.Botoes) do
-                    table.insert(T, Nome)
-                end
+                for Nome in pairs(Sistema.Botoes) do table.insert(T, Nome) end
                 table.sort(T)
                 return T
             end
 
-            -- Referências externas
             Sistema.Painel = Painel
-            Sistema.Lista  = Lista
-            Sistema.Botao  = Botao
-
+            Sistema.Lista = Lista
+            Sistema.Botao = Botao
             return Sistema
         end
 
@@ -2269,8 +2184,6 @@ return (function(oldRequire, ...)
       return (function(...)
         -- SHADOW GARDEN | GERENCIADOR DE MISSOES - SEA 1
         -- Iniciar(callback), Parar(), EstaAtivo(), ObterStatus()
-        -- Modulo separado da interface; nao altera bundle_final.lua.
-
         local Players = game:GetService("Players")
         local ReplicatedStorage = game:GetService("ReplicatedStorage")
         local Player = Players.LocalPlayer
@@ -2346,7 +2259,7 @@ return (function(oldRequire, ...)
             return nivel
         end
 
-        local function ObterMissaoCorreta()
+        function Missoes.ObterMissaoCorreta()
             local nivel = ObterNivel()
             for _, dados in ipairs(MISSOES_POR_NIVEL) do
                 if nivel >= dados.min and nivel <= dados.max then
@@ -2356,7 +2269,7 @@ return (function(oldRequire, ...)
             return MISSOES_POR_NIVEL[#MISSOES_POR_NIVEL]
         end
 
-        local function LerMissaoDoJogo()
+        function Missoes.LerMissaoDoJogo()
             local playerGui = Player and Player:FindFirstChildOfClass("PlayerGui")
             local main = playerGui and playerGui:FindFirstChild("Main")
             local quest = main and main:FindFirstChild("Quest")
@@ -2365,37 +2278,33 @@ return (function(oldRequire, ...)
             local container = quest:FindFirstChild("Container")
             local questTitle = container and container:FindFirstChild("QuestTitle")
             local title = questTitle and questTitle:FindFirstChild("Title")
-            local texto = title and title.Text or "Missão aceita"
-            return true, texto
+            return true, title and title.Text or "Missão aceita"
         end
 
         local function Publicar(texto)
             Status.ativo = Ativo
             Status.nivel = ObterNivel()
             Status.texto = texto or Status.texto
-            if CallbackStatus then
-                pcall(CallbackStatus, table.clone(Status))
-            end
+            if CallbackStatus then pcall(CallbackStatus, table.clone(Status)) end
         end
 
         local function GerenciarMissao()
             if Processando or not Ativo then return end
-
             local nivelAtual = ObterNivel()
             local tempoAtual = os.clock()
             local precisaTrocarPorNivel = nivelAtual > UltimoNivelPego
             local precisaTrocarPorTempo = UltimoTempoPego > 0 and (tempoAtual - UltimoTempoPego) > TEMPO_LIMITE
-            local temMissao = LerMissaoDoJogo()
+            local temMissao = Missoes.LerMissaoDoJogo()
 
             if not precisaTrocarPorNivel and not precisaTrocarPorTempo and temMissao then
-                local _, titulo = LerMissaoDoJogo()
+                local _, titulo = Missoes.LerMissaoDoJogo()
                 Status.titulo = titulo
                 Publicar("Missão ativa")
                 return
             end
 
             Processando = true
-            local dados = ObterMissaoCorreta()
+            local dados = Missoes.ObterMissaoCorreta()
             Status.missao = dados.missao
             Status.alvo = dados.mob
             Status.titulo = dados.missao .. " / " .. dados.mob
@@ -2417,19 +2326,17 @@ return (function(oldRequire, ...)
             local sucesso = pcall(function()
                 commF:InvokeServer("StartQuest", dados.missao, dados.nivelQuest)
             end)
-
             UltimoNivelPego = nivelAtual
             UltimoTempoPego = os.clock()
             task.wait(1)
 
-            local ativa, tituloJogo = LerMissaoDoJogo()
+            local ativa, tituloJogo = Missoes.LerMissaoDoJogo()
             if sucesso and ativa then
                 Status.titulo = tituloJogo
                 Publicar("Missão aceita")
             else
-                Publicar("Solicitação enviada; aguardando confirmação do jogo")
+                Publicar("Aguardando confirmação do jogo")
             end
-
             Processando = false
         end
 
@@ -2443,7 +2350,6 @@ return (function(oldRequire, ...)
 
             CallbackStatus = callback
             Ativo = true
-            Status.ativo = true
             Publicar("Iniciando...")
             task.spawn(function()
                 while Ativo do
@@ -2466,13 +2372,8 @@ return (function(oldRequire, ...)
             Publicar("Auto Missão desligado")
         end
 
-        function Missoes.EstaAtivo()
-            return Ativo
-        end
-
-        function Missoes.ObterStatus()
-            return table.clone(Status)
-        end
+        function Missoes.EstaAtivo() return Ativo end
+        function Missoes.ObterStatus() return table.clone(Status) end
 
         return Missoes
 
@@ -2485,235 +2386,144 @@ return (function(oldRequire, ...)
     value = nil,
     load = function()
       return (function(...)
-        -- SHADOW GARDEN - AUTO FARM SEA 1 (BANDIT)
-        -- Modulo independente: Iniciar(), Parar(), EstaAtivo()
-        -- Nao altera bundle_final.lua. O bundle deve ser gerado pelo Bundler no Termux.
-
+        -- SHADOW GARDEN - AUTO FARM POR NIVEL (SEA 1)
+        -- Trabalha em conjunto com Scripts/Automacao/Missoes.lua.
         local Players = game:GetService("Players")
         local VirtualUser = game:GetService("VirtualUser")
-        local VirtualInputManager = game:GetService("VirtualInputManager")
+        local Player = Players.LocalPlayer
+        local Missoes = require("Scripts/Automacao/Missoes")
 
         local AutoFarm = {}
         local Ativo = false
-        local Player = Players.LocalPlayer
 
         local CONFIG = {
-            NomeInimigo = "Bandit",
-            NomeQuestNPC = "Adventurer",
-            NomeQuest = "Bandit",
             AlturaAcima = 3,
-            DistanciaAtaque = 65,
-            DistanciaInteracaoQuest = 18,
+            DistanciaAtaque = 350,
             IntervaloLoop = 0.25,
             IntervaloAtaque = 0.18,
-            IntervaloNovaQuest = 1.5,
         }
 
-        local UltimaInteracaoQuest = 0
-        local UltimoAviso = 0
-
-        local function ObterPersonagem()
-            if not Player then return nil end
-            return Player.Character
-        end
+        local NOMES_INIMIGOS = {
+            ["Bandido"] = {"Bandit"},
+            ["Macaco"] = {"Monkey"},
+            ["Gorila"] = {"Gorilla"},
+            ["Rei Gorila"] = {"The Gorilla King", "Gorilla King"},
+            ["Pirata"] = {"Pirate"},
+            ["Bruto"] = {"Brute"},
+            ["Chef"] = {"Chief Petty Officer"},
+            ["Bandido do Deserto"] = {"Desert Bandit"},
+            ["Oficial do Deserto"] = {"Desert Officer"},
+            ["Bandido da Neve"] = {"Snow Bandit"},
+            ["Boneco de Neve"] = {"Snowman"},
+            ["Yeti"] = {"Yeti"},
+            ["Suboficial"] = {"Chief Petty Officer", "Marine"},
+            ["Vice-Almirante"] = {"Vice Admiral"},
+            ["Bandido do Céu"] = {"Sky Bandit"},
+            ["Mestre das Trevas"] = {"Dark Master"},
+            ["Prisioneiro"] = {"Prisoner"},
+            ["Prisioneiro Perigoso"] = {"Dangerous Prisoner"},
+            ["Seguidor"] = {"Toga Warrior"},
+            ["Warden"] = {"Warden"},
+            ["Cisne"] = {"Swan"},
+            ["Guerreiro"] = {"Toga Warrior", "Fishman Warrior", "Military Soldier"},
+            ["Gladiador"] = {"Gladiator"},
+            ["Soldado"] = {"Military Soldier"},
+            ["Espião"] = {"Military Spy"},
+            ["General Magma"] = {"Magma Admiral"},
+            ["Comando"] = {"Fishman Commando"},
+            ["Senhor dos Homens-Peixe"] = {"Fishman Lord"},
+            ["Guarda de Deus"] = {"God's Guard"},
+            ["Shanda"] = {"Shanda"},
+            ["Wysper"] = {"Wysper"},
+            ["Esquadrão Real"] = {"Royal Squad"},
+            ["Soldado Real"] = {"Royal Soldier"},
+            ["Deus do Trovão"] = {"Thunder God"},
+            ["Capitão"] = {"Galley Captain"},
+            ["Cyborg"] = {"Cyborg"},
+        }
 
         local function ObterRoot()
-            local Personagem = ObterPersonagem()
-            return Personagem and Personagem:FindFirstChild("HumanoidRootPart")
+            local char = Player and Player.Character
+            return char and char:FindFirstChild("HumanoidRootPart")
         end
 
         local function ObterHumanoid()
-            local Personagem = ObterPersonagem()
-            return Personagem and Personagem:FindFirstChildOfClass("Humanoid")
+            local char = Player and Player.Character
+            return char and char:FindFirstChildOfClass("Humanoid")
         end
 
-        local function QuestAtiva()
-            local PlayerGui = Player and Player:FindFirstChildOfClass("PlayerGui")
-            local Main = PlayerGui and PlayerGui:FindFirstChild("Main")
-            local QuestFrame = Main and Main:FindFirstChild("Quest")
-            if not QuestFrame or not QuestFrame.Visible then
-                return false, ""
-            end
+        local function EncontrarInimigo(alvo)
+            local root = ObterRoot()
+            local pasta = workspace:FindFirstChild("Enemies")
+            if not root or not pasta then return nil end
 
-            local Titulo = QuestFrame:FindFirstChild("Container")
-            Titulo = Titulo and Titulo:FindFirstChild("QuestTitle")
-            Titulo = Titulo and Titulo:FindFirstChild("Title")
-
-            local Texto = Titulo and Titulo.Text or ""
-            return true, Texto
-        end
-
-        local function EncontrarQuestNPC()
-            local Root = ObterRoot()
-            if not Root then return nil end
-
-            local Melhor, Menor = nil, math.huge
-            for _, Objeto in ipairs(workspace:GetDescendants()) do
-                if Objeto:IsA("Model") and string.find(string.lower(Objeto.Name), string.lower(CONFIG.NomeQuestNPC), 1, true) then
-                    local Parte = Objeto:FindFirstChild("HumanoidRootPart") or Objeto:FindFirstChild("Head") or Objeto:FindFirstChildWhichIsA("BasePart")
-                    if Parte then
-                        local Distancia = (Parte.Position - Root.Position).Magnitude
-                        if Distancia < Menor then
-                            Melhor, Menor = Objeto, Distancia
+            local nomes = NOMES_INIMIGOS[alvo] or {alvo}
+            local melhor, menor = nil, math.huge
+            for _, mob in ipairs(pasta:GetChildren()) do
+                local humanoid = mob:FindFirstChildOfClass("Humanoid")
+                local mobRoot = mob:FindFirstChild("HumanoidRootPart")
+                if humanoid and mobRoot and humanoid.Health > 0 then
+                    for _, nome in ipairs(nomes) do
+                        if string.find(string.lower(mob.Name), string.lower(nome), 1, true) then
+                            local distancia = (mobRoot.Position - root.Position).Magnitude
+                            if distancia < menor and distancia <= CONFIG.DistanciaAtaque then
+                                melhor, menor = mob, distancia
+                            end
+                            break
                         end
                     end
                 end
             end
-            return Melhor, Menor
-        end
-
-        local function InteragirComQuest()
-            if os.clock() - UltimaInteracaoQuest < CONFIG.IntervaloNovaQuest then
-                return false
-            end
-
-            local NPC, Distancia = EncontrarQuestNPC()
-            local Root = ObterRoot()
-            if not NPC or not Root then return false end
-
-            local Parte = NPC:FindFirstChild("HumanoidRootPart") or NPC:FindFirstChild("Head") or NPC:FindFirstChildWhichIsA("BasePart")
-            if not Parte then return false end
-
-            if Distancia and Distancia > CONFIG.DistanciaInteracaoQuest then
-                Root.CFrame = Parte.CFrame * CFrame.new(0, 0, 3)
-                task.wait(0.35)
-            end
-
-            local Interagiu = false
-            for _, Item in ipairs(NPC:GetDescendants()) do
-                if Item:IsA("ProximityPrompt") then
-                    if typeof(fireproximityprompt) == "function" then
-                        pcall(fireproximityprompt, Item)
-                        Interagiu = true
-                        break
-                    else
-                        pcall(function()
-                            Item:InputHoldBegin()
-                            task.wait(Item.HoldDuration or 0.5)
-                            Item:InputHoldEnd()
-                        end)
-                        Interagiu = true
-                        break
-                    end
-                elseif Item:IsA("ClickDetector") and typeof(fireclickdetector) == "function" then
-                    pcall(fireclickdetector, Item)
-                    Interagiu = true
-                    break
-                end
-            end
-
-            if not Interagiu then
-                -- Alguns NPCs aceitam clique normal; tenta clicar na tela sem chamar remotes do jogo.
-                pcall(function()
-                    VirtualUser:CaptureController()
-                    VirtualUser:Button1Down(Vector2.new(0, 0))
-                    task.wait(0.08)
-                    VirtualUser:Button1Up(Vector2.new(0, 0))
-                end)
-            end
-
-            UltimaInteracaoQuest = os.clock()
-            return Interagiu
-        end
-
-        local function EncontrarInimigo()
-            local Root = ObterRoot()
-            local Pasta = workspace:FindFirstChild("Enemies")
-            if not Root or not Pasta then return nil end
-
-            local Melhor, Menor = nil, math.huge
-            for _, Mob in ipairs(Pasta:GetChildren()) do
-                if string.find(string.lower(Mob.Name), string.lower(CONFIG.NomeInimigo), 1, true) then
-                    local Humanoid = Mob:FindFirstChildOfClass("Humanoid")
-                    local MobRoot = Mob:FindFirstChild("HumanoidRootPart")
-                    if Humanoid and MobRoot and Humanoid.Health > 0 then
-                        local Distancia = (MobRoot.Position - Root.Position).Magnitude
-                        if Distancia < Menor and Distancia <= CONFIG.DistanciaAtaque then
-                            Melhor, Menor = Mob, Distancia
-                        end
-                    end
-                end
-            end
-            return Melhor
-        end
-
-        local function EquiparArma()
-            local Personagem = ObterPersonagem()
-            local Humanoid = ObterHumanoid()
-            if not Personagem or not Humanoid then return end
-
-            local Ferramenta = Personagem:FindFirstChildOfClass("Tool")
-            if Ferramenta then return Ferramenta end
-
-            local Mochila = Player:FindFirstChildOfClass("Backpack")
-            if Mochila then
-                Ferramenta = Mochila:FindFirstChildOfClass("Tool")
-                if Ferramenta then
-                    pcall(function() Humanoid:EquipTool(Ferramenta) end)
-                    return Ferramenta
-                end
-            end
+            return melhor
         end
 
         local function Atacar()
-            local Ferramenta = EquiparArma()
-            if Ferramenta then
-                pcall(function() Ferramenta:Activate() end)
+            local char = Player and Player.Character
+            local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+            if not char or not humanoid then return end
+            local tool = char:FindFirstChildOfClass("Tool")
+            if not tool then
+                local backpack = Player:FindFirstChildOfClass("Backpack")
+                tool = backpack and backpack:FindFirstChildOfClass("Tool")
+                if tool then pcall(function() humanoid:EquipTool(tool) end) end
             end
-
-            -- Entrada de clique como apoio. O servidor ainda valida alcance e dano.
+            if tool then pcall(function() tool:Activate() end) end
             pcall(function()
                 VirtualUser:CaptureController()
                 VirtualUser:Button1Down(Vector2.new(0, 0))
-                task.wait(0.05)
+                task.wait(0.04)
                 VirtualUser:Button1Up(Vector2.new(0, 0))
             end)
-        end
-
-        local function Avisar(Texto)
-            if os.clock() - UltimoAviso > 4 then
-                print("[SHADOW GARDEN AutoFarm] " .. Texto)
-                UltimoAviso = os.clock()
-            end
         end
 
         function AutoFarm.Iniciar()
             if Ativo then return true end
             if not Player then return false end
-
             Ativo = true
+
             task.spawn(function()
                 while Ativo do
-                    local Root = ObterRoot()
-                    local Humanoid = ObterHumanoid()
-
-                    if not Root or not Humanoid or Humanoid.Health <= 0 then
+                    local root = ObterRoot()
+                    local humanoid = ObterHumanoid()
+                    if not root or not humanoid or humanoid.Health <= 0 then
                         task.wait(0.6)
                         continue
                     end
 
-                    local TemQuest, TextoQuest = QuestAtiva()
-                    if not TemQuest then
-                        Avisar("Procurando o NPC Adventurer para aceitar Bandit Quest...")
-                        InteragirComQuest()
+                    local questAtiva = Missoes.LerMissaoDoJogo()
+                    if not questAtiva then
                         task.wait(CONFIG.IntervaloLoop)
                         continue
                     end
 
-                    if TextoQuest ~= "" and not string.find(string.lower(TextoQuest), "bandit", 1, true) then
-                        Avisar("Outra missão está ativa; aguardando terminar antes de iniciar Bandit Quest.")
-                        task.wait(0.8)
-                        continue
-                    end
+                    local dados = Missoes.ObterMissaoCorreta()
+                    local mob = EncontrarInimigo(dados.mob)
+                    local mobRoot = mob and mob:FindFirstChild("HumanoidRootPart")
+                    local mobHumanoid = mob and mob:FindFirstChildOfClass("Humanoid")
 
-                    local Mob = EncontrarInimigo()
-                    local MobHumanoid = Mob and Mob:FindFirstChildOfClass("Humanoid")
-                    local MobRoot = Mob and Mob:FindFirstChild("HumanoidRootPart")
-
-                    if Mob and MobHumanoid and MobRoot and MobHumanoid.Health > 0 then
-                        -- CFrame mantém o personagem acima do Bandit.
+                    if mob and mobRoot and mobHumanoid and mobHumanoid.Health > 0 then
                         pcall(function()
-                            Root.CFrame = MobRoot.CFrame * CFrame.new(0, CONFIG.AlturaAcima, 0)
+                            root.CFrame = mobRoot.CFrame * CFrame.new(0, CONFIG.AlturaAcima, 0)
                         end)
                         Atacar()
                         task.wait(CONFIG.IntervaloAtaque)
@@ -2722,7 +2532,6 @@ return (function(oldRequire, ...)
                     end
                 end
             end)
-
             return true
         end
 
@@ -2730,16 +2539,12 @@ return (function(oldRequire, ...)
             Ativo = false
         end
 
-        function AutoFarm.EstaAtivo()
-            return Ativo
-        end
+        function AutoFarm.EstaAtivo() return Ativo end
 
-        function AutoFarm.Configurar(Novas)
-            if type(Novas) ~= "table" then return false end
-            for Chave, Valor in pairs(Novas) do
-                if CONFIG[Chave] ~= nil then
-                    CONFIG[Chave] = Valor
-                end
+        function AutoFarm.Configurar(novas)
+            if type(novas) ~= "table" then return false end
+            for chave, valor in pairs(novas) do
+                if CONFIG[chave] ~= nil then CONFIG[chave] = valor end
             end
             return true
         end
